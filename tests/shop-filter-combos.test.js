@@ -324,7 +324,7 @@ describe('shop filter combinations', () => {
 
   test('wires web-matches effects onto named house cuts', () => {
     const byName = Object.fromEntries(catalog.items.map((p) => [p.name, p]));
-    assert.deepEqual(byName['Sharpiez'].shopEffects, ['euphoric', 'chill', 'creative']);
+    assert.deepEqual(byName['Sharpies'].shopEffects, ['euphoric', 'chill', 'creative']);
     assert.ok(byName['Percz'].shopEffects.includes('sleep'));
     assert.ok(byName['Candy Fumes · Pound'].shopEffects.includes('chill'));
     assert.ok(byName['Crème Brûlée · Pound'].shopEffects.includes('sleep'));

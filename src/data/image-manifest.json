@@ -31,14 +31,6 @@
     "avif": "/opt/inventory/pounds/super-sauced-1650-pound-400.avif 400w",
     "thumb": "/opt/inventory/pounds/super-sauced-1650-pound-400.webp"
   },
-  "/inventory/pounds/hood-candiez-1600-pound.jpg": {
-    "src": "/opt/inventory/pounds/hood-candiez-1600-pound-400.webp",
-    "width": 400,
-    "height": 533,
-    "srcset": "/opt/inventory/pounds/hood-candiez-1600-pound-400.webp 400w",
-    "avif": "/opt/inventory/pounds/hood-candiez-1600-pound-400.avif 400w",
-    "thumb": "/opt/inventory/pounds/hood-candiez-1600-pound-400.webp"
-  },
   "/inventory/pounds/pressure-1500-pound.jpg": {
     "src": "/opt/inventory/pounds/pressure-1500-pound-400.webp",
     "width": 400,
@@ -142,14 +134,6 @@
     "srcset": "/opt/inventory/pounds/the-judge-1700-pound-400.webp 400w",
     "avif": "/opt/inventory/pounds/the-judge-1700-pound-400.avif 400w",
     "thumb": "/opt/inventory/pounds/the-judge-1700-pound-400.webp"
-  },
-  "/inventory/pounds/sharpiez-1900.jpeg": {
-    "src": "/opt/inventory/pounds/sharpiez-1900-400.webp",
-    "width": 400,
-    "height": 273,
-    "srcset": "/opt/inventory/pounds/sharpiez-1900-400.webp 400w",
-    "avif": "/opt/inventory/pounds/sharpiez-1900-400.avif 400w",
-    "thumb": "/opt/inventory/pounds/sharpiez-1900-400.webp"
   },
   "/inventory/pounds/gia-runtz-1200.jpeg": {
     "src": "/opt/inventory/pounds/gia-runtz-1200-400.webp",
@@ -358,6 +342,14 @@
     "srcset": "/opt/inventory/edibles/devour-sour-mango-gummies-25-400.webp 400w",
     "avif": "/opt/inventory/edibles/devour-sour-mango-gummies-25-400.avif 400w",
     "thumb": "/opt/inventory/edibles/devour-sour-mango-gummies-25-400.webp"
+  },
+  "/inventory/edibles/misc-gummies-600mg-10.jpeg": {
+    "src": "/opt/inventory/edibles/misc-gummies-600mg-10-400.webp",
+    "width": 400,
+    "height": 533,
+    "srcset": "/opt/inventory/edibles/misc-gummies-600mg-10-400.webp 400w",
+    "avif": "/opt/inventory/edibles/misc-gummies-600mg-10-400.avif 400w",
+    "thumb": "/opt/inventory/edibles/misc-gummies-600mg-10-400.webp"
   },
   "/inventory/pounds/hellcatruntz-1200-pounds.jpeg": {
     "src": "/opt/inventory/pounds/hellcatruntz-1200-pounds-400.webp",
@@ -903,6 +895,30 @@
     "avif": "/opt/inventory/pounds/diamond-gelato-700-pound-400.avif 400w",
     "thumb": "/opt/inventory/pounds/diamond-gelato-700-pound-400.webp"
   },
+  "/inventory/new-drop/hollow-tip-carts.jpg": {
+    "src": "/opt/inventory/new-drop/hollow-tip-carts-400.webp",
+    "width": 400,
+    "height": 478,
+    "srcset": "/opt/inventory/new-drop/hollow-tip-carts-400.webp 400w",
+    "avif": "/opt/inventory/new-drop/hollow-tip-carts-400.avif 400w",
+    "thumb": "/opt/inventory/new-drop/hollow-tip-carts-400.webp"
+  },
+  "/inventory/new-drop/envy-splitz-2g.jpg": {
+    "src": "/opt/inventory/new-drop/envy-splitz-2g-800.webp",
+    "width": 800,
+    "height": 482,
+    "srcset": "/opt/inventory/new-drop/envy-splitz-2g-400.webp 400w, /opt/inventory/new-drop/envy-splitz-2g-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/envy-splitz-2g-400.avif 400w, /opt/inventory/new-drop/envy-splitz-2g-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/envy-splitz-2g-400.webp"
+  },
+  "/inventory/new-drop/crybaby-trios.jpg": {
+    "src": "/opt/inventory/new-drop/crybaby-trios-400.webp",
+    "width": 400,
+    "height": 533,
+    "srcset": "/opt/inventory/new-drop/crybaby-trios-400.webp 400w",
+    "avif": "/opt/inventory/new-drop/crybaby-trios-400.avif 400w",
+    "thumb": "/opt/inventory/new-drop/crybaby-trios-400.webp"
+  },
   "/inventory/new-drop/sherb-x-doja-live-resin-vape.jpg": {
     "src": "/opt/inventory/new-drop/sherb-x-doja-live-resin-vape-400.webp",
     "width": 400,
@@ -998,5 +1014,21 @@
     "srcset": "/opt/inventory/new-drop/distillate-liter-2-400.webp 400w, /opt/inventory/new-drop/distillate-liter-2-800.webp 800w",
     "avif": "/opt/inventory/new-drop/distillate-liter-2-400.avif 400w, /opt/inventory/new-drop/distillate-liter-2-800.avif 800w",
     "thumb": "/opt/inventory/new-drop/distillate-liter-2-400.webp"
+  },
+  "/inventory/new-drop/envy-splitz-device.jpg": {
+    "src": "/opt/inventory/new-drop/envy-splitz-device-800.webp",
+    "width": 800,
+    "height": 610,
+    "srcset": "/opt/inventory/new-drop/envy-splitz-device-400.webp 400w, /opt/inventory/new-drop/envy-splitz-device-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/envy-splitz-device-400.avif 400w, /opt/inventory/new-drop/envy-splitz-device-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/envy-splitz-device-400.webp"
+  },
+  "/inventory/new-drop/envy-splitz-flavors.jpg": {
+    "src": "/opt/inventory/new-drop/envy-splitz-flavors-800.webp",
+    "width": 800,
+    "height": 613,
+    "srcset": "/opt/inventory/new-drop/envy-splitz-flavors-400.webp 400w, /opt/inventory/new-drop/envy-splitz-flavors-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/envy-splitz-flavors-400.avif 400w, /opt/inventory/new-drop/envy-splitz-flavors-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/envy-splitz-flavors-400.webp"
   }
 }

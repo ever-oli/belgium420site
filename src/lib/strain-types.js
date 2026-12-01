@@ -57,6 +57,7 @@ export const namedStrainToType = {
   'strawberry zinger': 'sativa',
   'strawberry candy': 'sativa',
   sharpiez: 'hybrid',
+  sharpies: 'hybrid',
   percz: 'hybrid',
   'blue tomyz': 'hybrid',
   'hood candy': 'hybrid',
@@ -80,6 +81,7 @@ export const namedStrainToType = {
 /** House / web-matched cuts that cultivarKeyForProduct does not catch. Do not invent. */
 export const namedStrainToEffects = {
   sharpiez: ['euphoric', 'chill', 'creative'],
+  sharpies: ['euphoric', 'chill', 'creative'],
   percz: ['chill', 'sleep'],
   'blue tomyz': ['euphoric', 'chill'],
   'candy fumes': ['euphoric', 'chill'],

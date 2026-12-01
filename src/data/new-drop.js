@@ -4,7 +4,7 @@ import { HOLLOW_TIPS_TIERS } from '../lib/tier-pricing.js';
 
 const pending = 'Lab results pending';
 
-function flower(name, price, batch, file, tone) {
+function flower(name, price, batch, file, tone, note) {
   return {
     name,
     type: 'Premium Flower · 1lb',
@@ -15,9 +15,16 @@ function flower(name, price, batch, file, tone) {
     categories: ['flower', 'pounds'],
     img: `/inventory/new-drop/${file}`,
     newDrop: true,
-    note: 'Sold by the pound (1 lb). Farm Bill compliant hemp flower.',
+    note: note || 'Sold by the pound (1 lb). Farm Bill compliant hemp flower.',
   };
 }
+
+/** Dual-flavor pairs readable on the ENVY Splitz boxes. */
+const envySplitzFlavors = [
+  { id: 'sunset-fritter-rainbow-burst', label: 'Sunset Fritter / Rainbow Burst (Hybrid)' },
+  { id: 'watermelon-zkittles-straw-nectar', label: 'Watermelon Zkittles / Straw Nectar (Indica)' },
+  { id: 'grape-gas-peach-crescendo', label: 'Grape Gas / Peach Crescendo (Hybrid / Indica)' },
+];
 
 /** Add a row when another Sherb x Doja flavor is confirmed on the box. */
 const sherbDojaFlavors = [
@@ -30,7 +37,94 @@ const muhaAllInOneFlavors = [
   { id: 'horchata', label: 'Horchata (Indica)' },
 ];
 
+const hollowTipCartFlavors = [
+  { id: 'permanent-punch', label: 'Permanent Punch (Hybrid)' },
+  { id: 'cherry-zoap', label: 'Cherry Zoap (Hybrid)' },
+  { id: 'cereal-silk', label: 'Cereal Silk (Hybrid)' },
+  { id: 'wtj-whip-the-jelly', label: 'W.T.J?! Whip the Jelly (Hybrid)' },
+  { id: 'zangria-splash', label: 'Zangria Splash (Sativa Dom Hybrid)' },
+  { id: 'bubba-kush', label: 'Bubba Kush (Indica)' },
+  { id: 'gas-face-og', label: 'Gas Face OG (Indica)' },
+  { id: 'kush-mintz', label: 'Kush Mintz (Indica)' },
+  { id: 'biscotti-drip', label: 'Biscotti Drip (Hybrid)' },
+  { id: 'gastro-pop', label: 'Gastro Pop (Sativa Dom Hybrid)' },
+  { id: 'zour-diesel', label: 'Zour Diesel (Sativa)' },
+  { id: 'hy-c', label: 'Hy-C (Sativa)' },
+  { id: 'pineapple-express', label: 'Pineapple Express (Sativa)' },
+  { id: 'lemonz-og', label: 'Lemonz OG (Hybrid)' },
+  { id: 'fruitiez', label: 'Fruitiez (Sativa Dom Hybrid)' },
+  { id: 'apple-fritter', label: 'Apple Fritter (Indica Dom Hybrid)' },
+  { id: 'bubblegum-sherb', label: 'Bubblegum Sherb (Indica Dom Hybrid)' },
+  { id: 'candy-float', label: 'Candy Float (Indica Dom Hybrid)' },
+  { id: 'blue-z', label: 'Blue Z (Indica Dom Hybrid)' },
+  { id: 'jungle-juice', label: 'Jungle Juice (Sativa Dom Hybrid)' },
+];
+
 export const newDropProducts = [
+  flower(
+    'Toad Venom / Frog Poison',
+    925,
+    'B420-2026-TOAD-VENOM-LB',
+    'toad-venom.jpg',
+    'yellow',
+    'Sold by the pound (1 lb). Multiples: $800–850 per lb. Farm Bill compliant hemp flower.',
+  ),
+  flower(
+    'Candy Light',
+    650,
+    'B420-2026-CANDY-LIGHT-LB',
+    'candy-light.jpg',
+    'red',
+    'Sold by the pound (1 lb). Multiples: $550–600 per lb. Farm Bill compliant hemp flower.',
+  ),
+  {
+    name: 'Hollow Tip Carts: 20 Strain Box',
+    type: 'Disposable · 20 strains',
+    price: '$20.00',
+    thc: pending,
+    tone: 'yellow',
+    batch: 'B420-2026-HOLLOW-TIP-20',
+    categories: ['carts'],
+    img: '/inventory/new-drop/hollow-tip-carts.jpg',
+    newDrop: true,
+    note: '20 strains from the display box. Mix flavors and they all count toward the same quantity break.',
+    flavors: hollowTipCartFlavors,
+    tiers: HOLLOW_TIPS_TIERS,
+  },
+
+  {
+    name: 'ENVY Splitz 2g Disposable',
+    type: 'Splitz Dual Flavor Disposable · Liquid Diamonds · 2.0g',
+    price: '$20.00',
+    thc: pending,
+    tone: 'yellow',
+    batch: 'B420-2026-ENVY-SPLITZ',
+    categories: ['carts'],
+    img: '/inventory/new-drop/envy-splitz-2g.jpg',
+    newDrop: true,
+    note: 'Dual-flavor 2g liquid diamonds disposable. Mix flavors and they all count toward the same quantity break.',
+    flavors: envySplitzFlavors,
+    tiers: HOLLOW_TIPS_TIERS,
+    gallery: [
+      { src: '/inventory/new-drop/envy-splitz-2g.jpg', alt: 'ENVY Splitz 2g box' },
+      { src: '/inventory/new-drop/envy-splitz-device.jpg', alt: 'ENVY Splitz dual-chamber device' },
+      { src: '/inventory/new-drop/envy-splitz-flavors.jpg', alt: 'ENVY Splitz flavor boxes' },
+    ],
+  },
+  {
+    name: 'CryBaby Trios',
+    type: 'Trios 3-in-1 Disposable · Live Resin Liquid Diamonds · 3g',
+    price: '$20.00',
+    thc: pending,
+    tone: 'red',
+    batch: 'B420-2026-CRYBABY-TRIOS',
+    categories: ['carts'],
+    img: '/inventory/new-drop/crybaby-trios.jpg',
+    newDrop: true,
+    note: '3-in-1 live resin liquid diamonds disposable, 3g. 60 strains available. Mixed units share the same quantity break.',
+    flavors: [{ id: 'standard', label: 'Standard' }],
+    tiers: HOLLOW_TIPS_TIERS,
+  },
   {
     name: 'Sherb x Doja Live Resin Vape',
     type: 'Quattro quad-coil dual chamber · 2.0g',
@@ -41,8 +135,11 @@ export const newDropProducts = [
     categories: ['carts'],
     img: '/inventory/new-drop/sherb-x-doja-live-resin-vape.jpg',
     newDrop: true,
-    note: 'Flat $45 each. Flavor printed on the box.',
+    note: 'Flat $45 each. Flavor printed on the box. Quantity does not change the unit price.',
     flavors: sherbDojaFlavors,
+    tiers: [
+      { max: null, price: 45 },
+    ],
   },
   {
     name: 'Muha Meds All-In-One',
@@ -54,7 +151,7 @@ export const newDropProducts = [
     categories: ['carts'],
     img: '/inventory/new-drop/muha-meds-all-in-one.jpg',
     newDrop: true,
-    note: 'All-in-one device. Named flavors are the ones readable on the box. Mixed flavors share the same quantity break.',
+    note: 'All-in-one device. Mix flavors and they all count toward the same quantity break.',
     flavors: muhaAllInOneFlavors,
     tiers: HOLLOW_TIPS_TIERS,
   },
@@ -68,7 +165,7 @@ export const newDropProducts = [
     categories: ['carts'],
     img: '/inventory/new-drop/whole-melts-phase6-v2.jpg',
     newDrop: true,
-    note: 'Flavor names are taken from the lid labels we could read clearly. Mixed flavors share the same quantity break.',
+    note: 'Dual chamber disposable. Mix flavors and they all count toward the same quantity break.',
     flavors: [
       { id: 'wifi-og', label: 'Wifi OG' },
       { id: 'sugar-plumz', label: 'Sugar Plumz' },
@@ -95,7 +192,7 @@ export const newDropProducts = [
     categories: ['edibles'],
     img: '/inventory/new-drop/devour-1500mg-gummies.jpg',
     newDrop: true,
-    note: 'Flavors visible in the product photo. Mixed flavors share the same quantity break.',
+    note: 'Mix flavors and they all count toward the same quantity break.',
     flavors: [
       { id: 'sour-rings-green-apple', label: 'Sour Rings · Green Apple' },
       { id: 'sour-rings-peach', label: 'Sour Rings · Peach' },
@@ -146,7 +243,7 @@ export const newDropProducts = [
     categories: ['edibles'],
     img: '/inventory/new-drop/devour-500mg-nano-gummies.jpg',
     newDrop: true,
-    note: 'Flavors visible on the boxes: Peach, Blue Razz, Strawberry, and Mango. Mixed flavors share the same quantity break.',
+    note: 'Flavors: Peach, Blue Razz, Strawberry, and Mango. Mix flavors and they all count toward the same quantity break.',
     flavors: [
       { id: 'peach', label: 'Peach' },
       { id: 'blue-razz', label: 'Blue Razz' },
@@ -176,7 +273,7 @@ export const newDropProducts = [
     categories: ['prerolls'],
     img: '/inventory/new-drop/juug-2g-prerolls.jpg',
     newDrop: true,
-    note: 'Rolled with a glass tip. Flavors from the tubes: Blue Skittlez, OG (Indica), and Wedding Cookies. Mixed flavors share the same quantity break.',
+    note: 'Rolled with a glass tip. Flavors: Blue Skittlez, OG (Indica), and Wedding Cookies. Mix flavors and they all count toward the same quantity break.',
     flavors: [
       { id: 'blue-skittlez', label: 'Blue Skittlez' },
       { id: 'og-indica', label: 'OG (Indica)' },
@@ -235,7 +332,7 @@ export const newDropProducts = [
     categories: ['concentrates'],
     img: '/inventory/new-drop/distillate-liter-3.jpg',
     newDrop: true,
-    note: 'Sold by the liter. Farm Bill compliant hemp distillate. $750 Cat 1 & 2 uses the three-jar liter photo.',
+    note: 'Sold by the liter. Farm Bill compliant hemp distillate.',
     gallery: [
       { src: '/inventory/new-drop/distillate-liter-3.jpg', alt: 'three stacked jars' },
       { src: '/inventory/new-drop/distillate-liter-1.jpg', alt: 'dark amber liter bottle' },
@@ -252,7 +349,7 @@ export const newDropProducts = [
     categories: ['concentrates'],
     img: '/inventory/new-drop/distillate-liter-1.jpg',
     newDrop: true,
-    note: 'Sold by the liter. Farm Bill compliant hemp distillate. $850 Cat 2 uses the dark amber liter.',
+    note: 'Sold by the liter. Farm Bill compliant hemp distillate.',
   },
   {
     name: 'Cat 3 Hemp Distillate · 1 Liter',
@@ -264,6 +361,6 @@ export const newDropProducts = [
     categories: ['concentrates'],
     img: '/inventory/new-drop/distillate-liter-2.jpg',
     newDrop: true,
-    note: 'Sold by the liter. Farm Bill compliant hemp distillate. $1000 Cat 3 uses the lighter liter.',
+    note: 'Sold by the liter. Farm Bill compliant hemp distillate.',
   },
 ];
