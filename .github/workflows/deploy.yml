@@ -1,0 +1,67 @@
+name: Build and publish deploy branch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-branch
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build static site
+        run: npm run build
+        env:
+          AUTH_ENABLED: "false"
+
+      - name: Confirm build output
+        run: |
+          set -euo pipefail
+          for f in index.html 404.html .htaccess api/orders.php; do
+            if [ ! -e "dist/$f" ]; then
+              echo "Missing dist/$f — refusing to publish"
+              exit 1
+            fi
+          done
+          if ! grep -q 'ErrorDocument 404 /404.html' dist/.htaccess; then
+            echo "dist/.htaccess is missing the 404 ErrorDocument rule — refusing to publish"
+            exit 1
+          fi
+          echo "Build output looks good:"
+          ls -la dist | head
+
+      - name: Publish dist/ to deploy branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: deploy
+          publish_dir: ./dist
+          # Keep history so Hostinger's git pull can fast-forward. force_orphan
+          # rewrites the branch on every run and can fail a later Hostinger pull.
+          force_orphan: false
+          keep_files: false
+          # Required so public/.htaccess is included on the deploy branch.
+          dotfiles: true
+          commit_message: "Publish site from ${{ github.sha }}"
