@@ -80,7 +80,7 @@ describe('support email', () => {
 
   test('operator order alerts still use the owner inbox', () => {
     const php = readFileSync(path.join(ROOT, 'public/api/orders.php'), 'utf8');
-    assert.match(php, /const OWNER_EMAIL\s+=\s+'mstwntdpacks@gmail.com'/);
+    assert.match(php, /const OWNER_EMAIL\s+=\s+'belgium@belgium420.com'/);
     assert.match(php, /const FROM_EMAIL\s+=\s+'orders@belgium420.com'/);
   });
 });

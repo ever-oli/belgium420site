@@ -15,7 +15,10 @@ const src = [astroPath, ...extraPaths.map((p) => path.join(root, p))]
   .filter((p) => fs.existsSync(p))
   .map((p) => fs.readFileSync(p, 'utf8'))
   .join('\n');
-const imgs = [...src.matchAll(/img:\s*'([^']+)'/g)].map((m) => m[1]);
+const imgs = [
+  ...src.matchAll(/img:\s*'([^']+)'/g),
+  ...src.matchAll(/src:\s*'(\/inventory\/[^']+)'/g),
+].map((m) => m[1]);
 const unique = [...new Set(imgs)];
 
 fs.mkdirSync(path.dirname(manifestPath), { recursive: true });

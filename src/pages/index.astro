@@ -70,16 +70,6 @@ const products = [
     img: '/inventory/pounds/super-sauced-1650-pound.jpg',
   },
   {
-    name: 'Hood Candiez',
-    type: 'CBD Flower · 1lb (Bulk)',
-    price: '$1,600.00',
-    thc: 'Lab results pending',
-    tone: 'red',
-    batch: 'B420-2026-1131',
-    categories: ['flower', 'pounds'],
-    img: '/inventory/pounds/hood-candiez-1600-pound.jpg',
-  },
-  {
     name: 'Pressure',
     type: 'CBD Flower · 1lb (Bulk)',
     price: '$1,500.00',
@@ -208,16 +198,6 @@ const products = [
     batch: 'B420-2026-1116',
     categories: ['flower', 'pounds'],
     img: '/inventory/pounds/the-judge-1700-pound.jpeg',
-  },
-  {
-    name: 'Sharpiez',
-    type: 'CBD Flower · 1lb (Bulk)',
-    price: '$1,900.00',
-    thc: 'Δ9-THC: 0.28% · CBD: 19.2%',
-    tone: 'black',
-    batch: 'B420-2026-1101',
-    categories: ['flower', 'pounds'],
-    img: '/inventory/pounds/sharpiez-1900.jpeg',
   },
   {
     name: 'Gia Runtz',
@@ -492,11 +472,42 @@ const products = [
     batch: 'B420-2026-1602',
     categories: ['edibles'],
     img: '/inventory/edibles/devour-sour-mango-gummies-25.jpeg',
+    flavors: [
+      { id: 'sour-mango', label: 'Sour Mango' },
+    ],
     tiers: [
       { max: 9, price: 20 },
       { max: 49, price: 18 },
       { max: 99, price: 16.5 },
       { max: null, price: 15 },
+    ],
+  },
+
+  {
+    name: 'Misc Gummies 600mg',
+    type: 'Gummies · 600mg total',
+    price: '$10.00',
+    thc: 'Δ9-THC: <0.3% · Lab tested',
+    tone: 'red',
+    batch: 'B420-2026-2201',
+    categories: ['edibles'],
+    img: '/inventory/edibles/misc-gummies-600mg-10.jpeg',
+    note: 'Assorted 600mg gummies. Mix flavors and they all count toward the same quantity break.',
+    flavors: [
+      { id: 'liit-watermelon-slice', label: 'LiiT Watermelon Slice' },
+      { id: 'liit-gummy-bears', label: 'LiiT Gummy Bears' },
+      { id: 'liit-sour-worms', label: 'LiiT Sour Worms' },
+      { id: 'liit-mango-kush', label: 'LiiT Mango Kush' },
+      { id: 'flav-crawlers', label: 'Flav Crawlers' },
+      { id: 'jooge-mango-melon', label: 'Jooge Mango Melon' },
+      { id: 'jooge-apple-rings', label: 'Jooge Apple Rings' },
+      { id: 'trolli-all-star-mix', label: 'Trolli All Star Mix' },
+      { id: 'trolli-peachie-os', label: "Trolli Peachie-O's" },
+      { id: 'trolli-apple-os', label: "Trolli Apple-O's" },
+      { id: 'trolli-sour-brite', label: 'Trolli Sour Brite' },
+    ],
+    tiers: [
+      { max: null, price: 10 },
     ],
   },
 
@@ -1138,6 +1149,8 @@ const products = [
     batch: 'B420-2026-2510',
     categories: ['prerolls'],
     img: '/inventory/prerolls/top-shelf-prerolls-6.jpeg',
+    qtyMin: 50,
+    note: 'Sold 50 minimum at $6 each.',
   },
   {
     name: 'Gummy Bears · Pound',
@@ -1208,6 +1221,36 @@ for (const p of products) {
   p.price = '$20.00';
 }
 
+const DEFAULT_FLAVOR = [{ id: 'standard', label: 'Standard' }];
+
+function unitPriceFromLabel(price) {
+  const m = String(price || '').match(/[\d,]+(?:\.\d+)?/);
+  return m ? parseFloat(m[0].replace(/,/g, '')) : 0;
+}
+
+function isDisposableDevice(p) {
+  const blob = `${p.name} ${p.type}`.toLowerCase();
+  if (/\bcart\b/.test(blob) && !/\bdisposable\b/.test(blob)) return false;
+  return /\bdisposable\b|\ball-in-one\b|\ball in one\b|\bvape\b/.test(blob);
+}
+
+function needsFlavorAndQty(p) {
+  const cats = p.categories || [];
+  return cats.includes('edibles') || cats.includes('prerolls') || isDisposableDevice(p);
+}
+
+// Edibles, pre-rolls, and disposables: flavor + quantity only. Do not invent flavors or discount tiers.
+for (const p of products) {
+  if (!needsFlavorAndQty(p)) continue;
+  if (!Array.isArray(p.flavors) || p.flavors.length === 0) {
+    p.flavors = DEFAULT_FLAVOR;
+  }
+  if (!Array.isArray(p.tiers) || p.tiers.length === 0) {
+    p.tiers = [{ max: null, price: unitPriceFromLabel(p.price) }];
+  }
+  if ('variants' in p) delete p.variants;
+}
+
 const effectDefs = [
   { id: 'chill',     label: 'Chill' },
   { id: 'creative',  label: 'Creative' },
@@ -1222,13 +1265,19 @@ function moneyLabel(n) {
   return Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
-function tierBreakLabel(tier, i, tiers) {
-  const prevMax = i === 0 ? 0 : tiers[i - 1].max;
+function tierBreakLabel(tier, i, tiers, qtyMin = 1) {
+  const start = Math.max(1, Number(qtyMin) || 1);
+  const prevMax = i === 0 ? start - 1 : tiers[i - 1].max;
   const lo = (prevMax ?? 0) + 1;
   const price = moneyLabel(tier.price);
   if (tier.max == null) return `${lo}+  ${price} ea`;
   if (lo === tier.max) return `${lo}  ${price} ea`;
   return `${lo}–${tier.max}  ${price} ea`;
+}
+
+function qtyMinOf(p) {
+  const n = Number(p?.qtyMin);
+  return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
 function formatPriceLabel(p, variants) {
@@ -4064,6 +4113,33 @@ const typeCounts = [
       width: 100%; min-height: 40px; margin-top: .25rem; padding: .4rem .6rem; border-radius: 10px;
       border: 1px solid #3a3d48; background: #0d0e12; color: var(--chalk); font: 600 .88rem 'Space Grotesk', system-ui, sans-serif;
     }
+    /* Flavor + qty stay visible on every shop-grid card, including mobile. Not hover-gated. */
+    .product-card-body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .product-card .drop-field,
+    .product-card .drop-line-total,
+    .product-card .card-note {
+      display: block;
+      visibility: visible;
+      opacity: 1;
+      max-height: none;
+      overflow: visible;
+    }
+    .product-card .tier-list {
+      visibility: visible;
+      opacity: 1;
+      max-height: none;
+      overflow: visible;
+    }
+    .product-card .drop-qty,
+    .product-card .flavor-select {
+      display: block;
+      visibility: visible;
+      pointer-events: auto;
+    }
     .tier-list { list-style: none; margin: .45rem 0 .2rem; padding: 0; display: grid; gap: .2rem; font: 600 .75rem 'JetBrains Mono', ui-monospace, monospace; color: #8b8e99; }
     .drop-line-total { margin: .15rem 0 0; font: 600 .8rem 'JetBrains Mono', ui-monospace, monospace; }
     .per { font: 600 .72rem 'JetBrains Mono', ui-monospace, monospace; color: #8b8e99; margin-left: .25rem; text-transform: uppercase; }
@@ -4280,6 +4356,7 @@ const typeCounts = [
         const cartName = first ? `${p.name} · ${first.label}` : p.name;
         const cartBatch = first ? `${p.batch}-${first.id}` : p.batch;
         const src = picture?.src || p.img;
+        const qtyMin = qtyMinOf(p);
         return (
           <article class="drop-card" data-tier-product={tiers.length ? p.batch : undefined} data-cats={p.categories.join(' ')}>
             <div class="drop-card-media">
@@ -4308,12 +4385,12 @@ const typeCounts = [
               {tiers.length > 0 && (
                 <>
                   <label class="drop-field">Qty
-                    <input class="drop-qty" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label={`Quantity for ${p.name}`} />
+                    <input class="drop-qty" type="number" min={qtyMin} step="1" value={qtyMin} inputmode="numeric" aria-label={`Quantity for ${p.name}`} />
                   </label>
                   <p class="card-price drop-price">{moneyLabel(unit)} <span class="per">each</span></p>
-                  <p class="drop-line-total">{`1 × ${moneyLabel(unit)} = ${moneyLabel(unit)}`}</p>
+                  <p class="drop-line-total">{`${qtyMin} × ${moneyLabel(unit)} = ${moneyLabel(unit * qtyMin)}`}</p>
                   <ul class="tier-list" aria-label="Quantity price breaks">
-                    {tiers.map((t, i) => <li>{tierBreakLabel(t, i, tiers)}</li>)}
+                    {tiers.map((t, i) => <li>{tierBreakLabel(t, i, tiers, qtyMin)}</li>)}
                   </ul>
                 </>
               )}
@@ -4327,7 +4404,7 @@ const typeCounts = [
                 data-base-name={p.name}
                 data-type={p.type}
                 data-price={priceNum}
-                data-qty={tiers.length ? '1' : undefined}
+                data-qty={tiers.length ? String(qtyMin) : undefined}
                 data-batch={cartBatch}
                 data-base-batch={p.batch}
                 data-img={src}
@@ -4426,6 +4503,7 @@ const typeCounts = [
         const flavors = Array.isArray(p.flavors) ? p.flavors : [];
         const tiers = Array.isArray(p.tiers) ? p.tiers : [];
         const gallery = Array.isArray(p.gallery) ? p.gallery : [];
+        const qtyMin = qtyMinOf(p);
         const defaultVariant = variants[0];
         const firstFlavor = flavors[0];
         const firstAmt = (p.price || '$0').match(/[\d,]+(?:\.\d+)?/);
@@ -4527,11 +4605,11 @@ const typeCounts = [
               {tiers.length > 0 && (
                 <>
                   <label class="drop-field">Qty
-                    <input class="drop-qty" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label={`Quantity for ${p.name}`} />
+                    <input class="drop-qty" type="number" min={qtyMin} step="1" value={qtyMin} inputmode="numeric" aria-label={`Quantity for ${p.name}`} />
                   </label>
-                  <p class="drop-line-total">{`1 × ${moneyLabel(tiers[0].price)} = ${moneyLabel(tiers[0].price)}`}</p>
+                  <p class="drop-line-total">{`${qtyMin} × ${moneyLabel(tiers[0].price)} = ${moneyLabel(tiers[0].price * qtyMin)}`}</p>
                   <ul class="tier-list" aria-label="Quantity price breaks">
-                    {tiers.map((t, i) => <li>{tierBreakLabel(t, i, tiers)}</li>)}
+                    {tiers.map((t, i) => <li>{tierBreakLabel(t, i, tiers, qtyMin)}</li>)}
                   </ul>
                 </>
               )}
@@ -4578,7 +4656,7 @@ const typeCounts = [
                   data-name={cartName}
                   data-type={cartType}
                   data-price={priceNum}
-                  data-qty={tiers.length ? '1' : undefined}
+                  data-qty={tiers.length ? String(qtyMin) : undefined}
                   data-tone={p.tone}
                   data-img={picture?.thumb || p.img || ''}
                   data-categories={p.categories.join(' ')}
