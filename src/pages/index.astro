@@ -4719,7 +4719,7 @@ const typeCounts = [
         return (
           <div class:list={['product-card', p.newDrop && 'is-new', (tiers.length || flavors.length) && 'has-details']} data-cats={p.categories.join(' ')} data-tone={p.tone} data-vibes={effects.join(' ')} data-type={strainType || ''} data-price={priceNum} data-tier-product={tiers.length ? p.batch : undefined}>
             {p.newDrop && <div class="product-card-new">New</div>}
-            <div class="product-card-coa">COA ✓</div>
+            {!p.mocDrop && <div class="product-card-coa">COA ✓</div>}
             {p.categories.filter((c) => !['flower', 'concentrates', 'carts', 'mushrooms', 'edibles', 'prerolls', 'small-sizes'].includes(c)).slice(0, 2).map((c) => {
               const meta = categoryDefs.find((d) => d.id === c);
               return meta ? (
