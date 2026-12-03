@@ -2,12 +2,15 @@
 import { typeDefs, inferType, inferEffects } from '../lib/strain-types.js';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportContactPoint, supportMailto } from '../lib/support.js';
-import { newDropProducts } from '../data/new-drop.js';
+import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo } from '../data/new-drop.js';
 import { HOLLOW_TIPS_BATCHES, HOLLOW_TIPS_TIERS } from '../lib/tier-pricing.js';
 import { savePercents } from '../lib/tier-savings.js';
 import imageManifest from '../data/image-manifest.json';
 import '../styles/brand.css';
 import '../styles/fonts.css';
+
+const earlierDropProducts = newDropProducts.filter((p) => !p.mocDrop);
+const mocHeroPicture = imageManifest[mocDropHero] || null;
 
 const PHOTO_SIZES = '(max-width: 900px) 85vw, (min-width: 1600px) 280px, 320px';
 const FIRST_ROW = 6;
@@ -4095,7 +4098,115 @@ const typeCounts = [
       border-color: var(--accent);
     }
     .cat-chip, .effect-chip, .type-chip, .sort-chip, .product-variant { border-radius: 999px; }
-    .new-drop { padding-top: 3.5rem; }
+    .new-drop { padding-top: 3.5rem; scroll-margin-top: 5.5rem; }
+    .moc-feature { margin-bottom: 3.25rem; }
+    .moc-hero {
+      display: grid;
+      gap: 1.25rem;
+      margin-bottom: 1.35rem;
+    }
+    @media (min-width: 800px) {
+      .moc-hero {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        align-items: center;
+        gap: 1.6rem;
+      }
+    }
+    .moc-hero-media {
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid #2a2c33;
+      background: #101116;
+      box-shadow: 0 10px 30px #0006;
+    }
+    .moc-hero-media img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      object-position: center 42%;
+    }
+    .moc-kicker {
+      margin: 0 0 .35rem;
+      font: 600 .72rem 'JetBrains Mono', ui-monospace, monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--belgian-yellow);
+    }
+    .moc-brand {
+      margin: 0;
+      font-family: 'Anton', 'Anton Fallback', sans-serif;
+      font-size: clamp(2.6rem, 7vw, 4.4rem);
+      line-height: .9;
+      letter-spacing: .01em;
+      text-transform: uppercase;
+      color: var(--chalk);
+    }
+    .moc-tagline {
+      margin: .55rem 0 0;
+      color: var(--belgian-yellow);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .moc-lead {
+      margin: .75rem 0 0;
+      color: var(--chalk-a82);
+      font-size: .98rem;
+      max-width: 38rem;
+    }
+    .moc-price {
+      margin: .85rem 0 0;
+      font-family: 'Anton', 'Anton Fallback', sans-serif;
+      font-size: clamp(2rem, 4vw, 2.6rem);
+      letter-spacing: .02em;
+      color: var(--chalk);
+      line-height: 1;
+    }
+    .moc-price span {
+      display: inline-block;
+      margin-left: .35rem;
+      font-family: 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+      font-size: .95rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      color: var(--concrete);
+    }
+    .moc-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .45rem;
+      margin: .9rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .moc-facts li {
+      padding: .35rem .7rem;
+      border: 1px solid #2a2c33;
+      border-radius: 999px;
+      background: #ffffff08;
+      color: #c4c0b6;
+      font: 600 .68rem 'JetBrains Mono', ui-monospace, monospace;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .moc-clip { margin: 1rem 0 0; max-width: 220px; }
+    .moc-clip video {
+      display: block;
+      width: 100%;
+      height: 293px;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 16px;
+      border: 1px solid #2a2c33;
+      background: #101116;
+    }
+    .moc-clip figcaption {
+      margin-top: .4rem;
+      color: var(--concrete);
+      font-size: .75rem;
+      line-height: 1.35;
+    }
     .new-drop-grid { display: grid; gap: 1.1rem; grid-template-columns: 1fr; }
     @media (min-width: 800px) { .new-drop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1100px) { .new-drop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -4339,13 +4450,90 @@ const typeCounts = [
   </div>
 
   <section class="new-drop" id="new-drop">
+    <div class="moc-feature">
+      <div class="moc-hero">
+        <div class="moc-hero-media">
+          <img
+            src={mocHeroPicture?.src || mocDropHero}
+            alt="Maison O Caçapo jars from the super small batch"
+            width={mocHeroPicture?.width || 1600}
+            height={mocHeroPicture?.height || 1237}
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div class="moc-hero-copy">
+          <p class="moc-kicker"><span class="dot"></span> New Drop</p>
+          <h2 class="moc-brand">Maison O Caçapo</h2>
+          <p class="moc-tagline">Herbe de Luxe, Paris Fornia</p>
+          <p class="moc-lead">Super small batch. Six strains, one price. Grown in Synganic Coco. Mixed Spectrum or LED is the light printed on that jar.</p>
+          <p class="moc-price">$525 <span>per zip · 28g</span></p>
+          <ul class="moc-facts">
+            <li>Super small batch</li>
+            <li>Synganic Coco</li>
+            <li>Lab results pending</li>
+          </ul>
+          <figure class="moc-clip">
+            <video
+              data-lazy-video={mocInJarVideo}
+              poster={mocInJarPoster}
+              muted
+              loop
+              playsinline
+              preload="none"
+              width="480"
+              height="854"
+              aria-label="Open Maison O Caçapo jar. The strain is not labeled in this clip."
+            ></video>
+            <figcaption>Open jar from this drop. The lid is off, so this clip is not one strain.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="new-drop-grid">
+        {mocDropProducts.map((p) => {
+          const picture = p.img ? imageManifest[p.img] : null;
+          const src = picture?.src || p.img;
+          const priceNum = parseFloat(String(p.price).replace(/[^0-9.]/g, '')) || 0;
+          return (
+            <article class="drop-card" data-cats={p.categories.join(' ')}>
+              <div class="drop-card-media">
+                <span class="drop-tag">New Drop</span>
+                <img src={src} alt={`${p.name} from Maison O Caçapo`} width="800" height="800" loading="lazy" decoding="async" />
+              </div>
+              <div class="drop-card-body">
+                <h3 class="card-name">{p.name.replace(/ · Zip$/, '')}</h3>
+                <p class="card-type">{p.type}</p>
+                <p class="card-price">{p.price}</p>
+                <p class="card-lab">{p.thc}</p>
+                {p.note && <p class="card-note">{p.note}</p>}
+                <button
+                  type="button"
+                  class="btn btn-primary card-cta add-to-cart"
+                  data-name={p.name}
+                  data-base-name={p.name}
+                  data-type={p.type}
+                  data-price={priceNum}
+                  data-batch={p.batch}
+                  data-base-batch={p.batch}
+                  data-img={src}
+                  data-tone={p.tone}
+                  data-categories={p.categories.join(' ')}
+                  aria-label={`Add ${p.name} to cart`}
+                >Add to cart</button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+
     <div class="section-header">
-      <p class="eyebrow section-tag"><span class="dot"></span>New Drop</p>
-      <h2 class="section-title">Just <span>landed.</span></h2>
-      <p class="section-desc">Fresh additions below. Volume pricing is on each card — the unit price drops as you add more of the same product (all flavors combined). Lab results pending.</p>
+      <p class="eyebrow section-tag"><span class="dot"></span>Also in stock</p>
+      <h2 class="section-title">Earlier <span>drops.</span></h2>
+      <p class="section-desc">Volume pricing is on each card. The unit price drops as you add more of the same product, all flavors combined. Lab results pending.</p>
     </div>
     <div class="new-drop-grid">
-      {newDropProducts.map((p) => {
+      {earlierDropProducts.map((p) => {
         const flavors = Array.isArray(p.flavors) ? p.flavors : [];
         const tiers = Array.isArray(p.tiers) ? p.tiers : [];
         const gallery = Array.isArray(p.gallery) ? p.gallery : [];
@@ -4531,7 +4719,7 @@ const typeCounts = [
         return (
           <div class:list={['product-card', p.newDrop && 'is-new', (tiers.length || flavors.length) && 'has-details']} data-cats={p.categories.join(' ')} data-tone={p.tone} data-vibes={effects.join(' ')} data-type={strainType || ''} data-price={priceNum} data-tier-product={tiers.length ? p.batch : undefined}>
             {p.newDrop && <div class="product-card-new">New</div>}
-            <div class="product-card-coa">COA ✓</div>
+            {!p.mocDrop && <div class="product-card-coa">COA ✓</div>}
             {p.categories.filter((c) => !['flower', 'concentrates', 'carts', 'mushrooms', 'edibles', 'prerolls', 'small-sizes'].includes(c)).slice(0, 2).map((c) => {
               const meta = categoryDefs.find((d) => d.id === c);
               return meta ? (

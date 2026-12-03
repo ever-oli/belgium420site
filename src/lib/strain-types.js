@@ -76,6 +76,7 @@ export const namedStrainToType = {
   icebox: 'hybrid',
   'peach pie': 'hybrid',
   'noboof osrs11': 'hybrid',
+  'mandarin z': 'hybrid',
 };
 
 /** House / web-matched cuts that cultivarKeyForProduct does not catch. Do not invent. */
@@ -94,6 +95,7 @@ export const namedStrainToEffects = {
   'nectar berry': ['chill', 'sleep'],
   kleenek: ['chill', 'sleep'],
   'hood candy': ['chill', 'sleep'],
+  'mandarin z': ['chill', 'euphoric'],
 };
 
 export function isFlowerFamily(p) {

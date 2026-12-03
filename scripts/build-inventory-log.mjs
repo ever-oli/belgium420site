@@ -122,6 +122,7 @@ const SLUG_ALIASES = {
   lance: ['lantz'],
   'noboof-osrs11': ['rs11', 'rs-11'],
   osrs11: ['rs11', 'rs-11'],
+  'mandarin-z': ['mandarin-zkittlez', 'mandarin-z'],
 };
 
 function loadProducts() {

@@ -649,5 +649,37 @@
     "url": "",
     "confidence": "high",
     "notes": "JUUG hash hole brand product; cultivar not on SKU."
+  },
+  "Mandarin Z": {
+    "match": "web-search",
+    "type": "hybrid",
+    "effects": ["chill", "euphoric"],
+    "url": "https://www.leafly.com/strains/mandarin-zkittlez",
+    "confidence": "high",
+    "notes": "Leafly lists Mandarin Z (Mandarin Zkittlez) as Hybrid. Effects mapped from Leafly relaxed and euphoric. No potency or terpene numbers copied onto the product."
+  },
+  "Mandarin Z · Zip": {
+    "match": "web-search",
+    "type": "hybrid",
+    "effects": ["chill", "euphoric"],
+    "url": "https://www.leafly.com/strains/mandarin-zkittlez",
+    "confidence": "high",
+    "notes": "Same cultivar as Mandarin Z on Leafly (hybrid)."
+  },
+  "Piña x Zkittlez": {
+    "match": "unmatched",
+    "type": "",
+    "effects": [],
+    "url": "",
+    "confidence": "low",
+    "notes": "Jar label is Piña x Zkittlez. AllBud has a different cross, Pineapple Zkittlez (Zkittlez × Golden Pineapple), listed as a 50/50 hybrid. Not treated as the same cultivar, so no type was assigned."
+  },
+  "Bacio x Lemon Up": {
+    "match": "unmatched",
+    "type": "",
+    "effects": [],
+    "url": "",
+    "confidence": "low",
+    "notes": "No page for this cross. Leafly lists Bacio Gelato and Lemon Up each as Hybrid, which is not enough to type the cross."
   }
 }
