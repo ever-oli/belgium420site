@@ -895,6 +895,70 @@
     "avif": "/opt/inventory/pounds/diamond-gelato-700-pound-400.avif 400w",
     "thumb": "/opt/inventory/pounds/diamond-gelato-700-pound-400.webp"
   },
+  "/inventory/new-drop/moc-group.jpg": {
+    "src": "/opt/inventory/new-drop/moc-group-800.webp",
+    "width": 800,
+    "height": 619,
+    "srcset": "/opt/inventory/new-drop/moc-group-400.webp 400w, /opt/inventory/new-drop/moc-group-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-group-400.avif 400w, /opt/inventory/new-drop/moc-group-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-group-400.webp"
+  },
+  "/inventory/new-drop/moc-in-jar.jpg": {
+    "src": "/opt/inventory/new-drop/moc-in-jar-400.webp",
+    "width": 400,
+    "height": 711,
+    "srcset": "/opt/inventory/new-drop/moc-in-jar-400.webp 400w",
+    "avif": "/opt/inventory/new-drop/moc-in-jar-400.avif 400w",
+    "thumb": "/opt/inventory/new-drop/moc-in-jar-400.webp"
+  },
+  "/inventory/new-drop/moc-blue-zushi.jpg": {
+    "src": "/opt/inventory/new-drop/moc-blue-zushi-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-blue-zushi-400.webp 400w, /opt/inventory/new-drop/moc-blue-zushi-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-blue-zushi-400.avif 400w, /opt/inventory/new-drop/moc-blue-zushi-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-blue-zushi-400.webp"
+  },
+  "/inventory/new-drop/moc-mandarin-z.jpg": {
+    "src": "/opt/inventory/new-drop/moc-mandarin-z-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-mandarin-z-400.webp 400w, /opt/inventory/new-drop/moc-mandarin-z-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-mandarin-z-400.avif 400w, /opt/inventory/new-drop/moc-mandarin-z-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-mandarin-z-400.webp"
+  },
+  "/inventory/new-drop/moc-pina-x-zkittlez.jpg": {
+    "src": "/opt/inventory/new-drop/moc-pina-x-zkittlez-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-pina-x-zkittlez-400.webp 400w, /opt/inventory/new-drop/moc-pina-x-zkittlez-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-pina-x-zkittlez-400.avif 400w, /opt/inventory/new-drop/moc-pina-x-zkittlez-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-pina-x-zkittlez-400.webp"
+  },
+  "/inventory/new-drop/moc-sour-kush-og.jpg": {
+    "src": "/opt/inventory/new-drop/moc-sour-kush-og-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-sour-kush-og-400.webp 400w, /opt/inventory/new-drop/moc-sour-kush-og-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-sour-kush-og-400.avif 400w, /opt/inventory/new-drop/moc-sour-kush-og-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-sour-kush-og-400.webp"
+  },
+  "/inventory/new-drop/moc-bacio-lemon-up.jpg": {
+    "src": "/opt/inventory/new-drop/moc-bacio-lemon-up-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-bacio-lemon-up-400.webp 400w, /opt/inventory/new-drop/moc-bacio-lemon-up-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-bacio-lemon-up-400.avif 400w, /opt/inventory/new-drop/moc-bacio-lemon-up-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-bacio-lemon-up-400.webp"
+  },
+  "/inventory/new-drop/moc-sunset-sherbert-pm.jpg": {
+    "src": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-800.webp",
+    "width": 800,
+    "height": 1422,
+    "srcset": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-400.webp 400w, /opt/inventory/new-drop/moc-sunset-sherbert-pm-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-400.avif 400w, /opt/inventory/new-drop/moc-sunset-sherbert-pm-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-400.webp"
+  },
   "/inventory/new-drop/hollow-tip-carts.jpg": {
     "src": "/opt/inventory/new-drop/hollow-tip-carts-400.webp",
     "width": 400,

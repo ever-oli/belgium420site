@@ -31,6 +31,51 @@ const sherbDojaFlavors = [
   { id: 'zoap-sour-x-kalimotas', label: 'Zoap Sour x Kalimotas' },
 ];
 
+/** Maison O Caçapo super small batch. Flat $525 per zip. Light is printed on the lid. */
+function mocZip(name, batch, file, tone, light) {
+  const grown = light === 'LED'
+    ? 'Grown in Synganic Coco under LED.'
+    : 'Grown in Synganic Coco under mixed spectrum.';
+  return {
+    name: `${name} · Zip`,
+    type: `Maison O Caçapo · Zip (28g) · ${light}`,
+    price: '$525.00',
+    thc: pending,
+    tone,
+    batch,
+    categories: ['flower', 'small-sizes'],
+    img: `/inventory/new-drop/${file}`,
+    newDrop: true,
+    mocDrop: true,
+    note: `Super small batch. ${grown} Herbe de Luxe, Paris Fornia. Lab results pending.`,
+  };
+}
+
+export const mocDropProducts = [
+  mocZip('Blue Zushi', 'B420-2026-MOC01', 'moc-blue-zushi.jpg', 'yellow', 'Mixed Spectrum'),
+  mocZip('Mandarin Z', 'B420-2026-MOC02', 'moc-mandarin-z.jpg', 'red', 'LED'),
+  mocZip('Piña x Zkittlez', 'B420-2026-MOC03', 'moc-pina-x-zkittlez.jpg', 'yellow', 'LED'),
+  mocZip('Sour Kush x OG Kush', 'B420-2026-MOC04', 'moc-sour-kush-og.jpg', 'black', 'Mixed Spectrum'),
+  mocZip('Bacio x Lemon Up', 'B420-2026-MOC05', 'moc-bacio-lemon-up.jpg', 'yellow', 'Mixed Spectrum'),
+  mocZip('Sunset Sherbert BX2 x Permanent Marker', 'B420-2026-MOC06', 'moc-sunset-sherbert-pm.jpg', 'red', 'LED'),
+];
+
+/** Literal paths so scripts/optimize-inventory.mjs can see them (it does not read template strings). */
+export const mocDropMedia = [
+  { img: '/inventory/new-drop/moc-group.jpg' },
+  { img: '/inventory/new-drop/moc-in-jar.jpg' },
+  { img: '/inventory/new-drop/moc-blue-zushi.jpg' },
+  { img: '/inventory/new-drop/moc-mandarin-z.jpg' },
+  { img: '/inventory/new-drop/moc-pina-x-zkittlez.jpg' },
+  { img: '/inventory/new-drop/moc-sour-kush-og.jpg' },
+  { img: '/inventory/new-drop/moc-bacio-lemon-up.jpg' },
+  { img: '/inventory/new-drop/moc-sunset-sherbert-pm.jpg' },
+];
+
+export const mocDropHero = '/inventory/new-drop/moc-group.jpg';
+export const mocInJarPoster = '/inventory/new-drop/moc-in-jar.jpg';
+export const mocInJarVideo = '/media/moc-in-jar.mp4';
+
 /** Add a row when another Muha Meds All-In-One flavor is confirmed on the box. */
 const muhaAllInOneFlavors = [
   { id: 'arctic-blueberry', label: 'Arctic Blueberry (Hybrid)' },
@@ -61,6 +106,7 @@ const hollowTipCartFlavors = [
 ];
 
 export const newDropProducts = [
+  ...mocDropProducts,
   flower(
     'Toad Venom / Frog Poison',
     925,

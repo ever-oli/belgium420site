@@ -1096,5 +1096,68 @@
       "giggly",
       "relaxed"
     ]
+  },
+  "mandarin-z": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/mandarin-z",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "mandarin-zkittlez": {
+    "ok": true,
+    "url": "https://www.leafly.com/strains/mandarin-zkittlez",
+    "category": "hybrid",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "pina-x-zkittlez": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/pina-x-zkittlez",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "bacio-x-lemon-up": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/bacio-x-lemon-up",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "toad-venom-frog-poison": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/toad-venom-frog-poison",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "candy-light": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/candy-light",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "hollow-tip-carts-20-strain-box": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/hollow-tip-carts-20-strain-box",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "envy-splitz": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/envy-splitz",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
+  },
+  "crybaby-trios": {
+    "ok": false,
+    "url": "https://www.leafly.com/strains/crybaby-trios",
+    "category": "",
+    "effects": [],
+    "effectsRaw": []
   }
 }
