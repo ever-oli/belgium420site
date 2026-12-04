@@ -2,15 +2,16 @@
 import { typeDefs, inferType, inferEffects } from '../lib/strain-types.js';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportContactPoint, supportMailto } from '../lib/support.js';
-import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo } from '../data/new-drop.js';
+import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo, gpDropProducts, gpDropHero } from '../data/new-drop.js';
 import { HOLLOW_TIPS_BATCHES, HOLLOW_TIPS_TIERS } from '../lib/tier-pricing.js';
 import { savePercents } from '../lib/tier-savings.js';
 import imageManifest from '../data/image-manifest.json';
 import '../styles/brand.css';
 import '../styles/fonts.css';
 
-const earlierDropProducts = newDropProducts.filter((p) => !p.mocDrop);
+const earlierDropProducts = newDropProducts.filter((p) => !p.mocDrop && !p.gpDrop);
 const mocHeroPicture = imageManifest[mocDropHero] || null;
+const gpHeroPicture = imageManifest[gpDropHero] || null;
 
 const PHOTO_SIZES = '(max-width: 900px) 85vw, (min-width: 1600px) 280px, 320px';
 const FIRST_ROW = 6;
@@ -4127,6 +4128,10 @@ const typeCounts = [
       object-fit: cover;
       object-position: center 42%;
     }
+    .gp-hero-media img {
+      aspect-ratio: 3 / 4;
+      object-position: center center;
+    }
     .moc-kicker {
       margin: 0 0 .35rem;
       font: 600 .72rem 'JetBrains Mono', ui-monospace, monospace;
@@ -4527,6 +4532,70 @@ const typeCounts = [
       </div>
     </div>
 
+    <div class="moc-feature" id="growing-pains">
+      <div class="moc-hero">
+        <div class="moc-hero-media gp-hero-media">
+          <img
+            src={gpHeroPicture?.src || gpDropHero}
+            alt="Growing Pains jars from Michigan"
+            width={gpHeroPicture?.width || 1200}
+            height={gpHeroPicture?.height || 1600}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div class="moc-hero-copy">
+          <p class="moc-kicker"><span class="dot"></span> New Drop</p>
+          <h2 class="moc-brand">Growing Pains</h2>
+          <p class="moc-tagline">Michigan</p>
+          <p class="moc-lead">Eight flavors. Each jar is a half ounce (14g).</p>
+          <p class="moc-price">$275 <span>per zip</span></p>
+          <p class="moc-lead">Multi-zip discounts available, message us</p>
+          <ul class="moc-facts">
+            <li>Michigan</li>
+            <li>Half ounce (14g)</li>
+            <li>Lab results pending</li>
+          </ul>
+        </div>
+      </div>
+      <div class="new-drop-grid">
+        {gpDropProducts.map((p) => {
+          const picture = p.img ? imageManifest[p.img] : null;
+          const src = picture?.src || p.img;
+          const priceNum = parseFloat(String(p.price).replace(/[^0-9.]/g, '')) || 0;
+          return (
+            <article class="drop-card" data-cats={p.categories.join(' ')}>
+              <div class="drop-card-media">
+                <span class="drop-tag">New Drop</span>
+                <img src={src} alt={`${p.name.replace(/ · Zip$/, '')} from Growing Pains`} width="800" height="800" loading="lazy" decoding="async" />
+              </div>
+              <div class="drop-card-body">
+                <h3 class="card-name">{p.name.replace(/ · Zip$/, '')}</h3>
+                <p class="card-type">{p.type}</p>
+                <p class="card-price">{p.price}</p>
+                <p class="card-lab">{p.thc}</p>
+                {p.note && <p class="card-note">{p.note}</p>}
+                <button
+                  type="button"
+                  class="btn btn-primary card-cta add-to-cart"
+                  data-name={p.name}
+                  data-base-name={p.name}
+                  data-type={p.type}
+                  data-price={priceNum}
+                  data-batch={p.batch}
+                  data-base-batch={p.batch}
+                  data-img={src}
+                  data-tone={p.tone}
+                  data-categories={p.categories.join(' ')}
+                  aria-label={`Add ${p.name} to cart`}
+                >Add to cart</button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+
     <div class="section-header">
       <p class="eyebrow section-tag"><span class="dot"></span>Also in stock</p>
       <h2 class="section-title">Earlier <span>drops.</span></h2>
@@ -4719,7 +4788,7 @@ const typeCounts = [
         return (
           <div class:list={['product-card', p.newDrop && 'is-new', (tiers.length || flavors.length) && 'has-details']} data-cats={p.categories.join(' ')} data-tone={p.tone} data-vibes={effects.join(' ')} data-type={strainType || ''} data-price={priceNum} data-tier-product={tiers.length ? p.batch : undefined}>
             {p.newDrop && <div class="product-card-new">New</div>}
-            {!p.mocDrop && <div class="product-card-coa">COA ✓</div>}
+            {!p.mocDrop && !p.gpDrop && <div class="product-card-coa">COA ✓</div>}
             {p.categories.filter((c) => !['flower', 'concentrates', 'carts', 'mushrooms', 'edibles', 'prerolls', 'small-sizes'].includes(c)).slice(0, 2).map((c) => {
               const meta = categoryDefs.find((d) => d.id === c);
               return meta ? (

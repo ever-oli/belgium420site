@@ -211,4 +211,49 @@ describe('cart qty', () => {
     removeFromCart(judge.batch);
     assert.equal(getCart().length, 0);
   });
+
+  test('a Growing Pains zip is $275 and ships free', async () => {
+    const { gpDropProducts } = await import('../src/data/new-drop.js');
+    assert.equal(gpDropProducts.length, 8);
+    const names = gpDropProducts.map((p) => p.name);
+    assert.deepEqual(names, [
+      'Banana Taffy · Zip',
+      'Mystery flavor · Zip',
+      'Burnout OG · Zip',
+      'Honey Banana · Zip',
+      'Los Muertos · Zip',
+      'Petrol · Zip',
+      'Pink Pearls · Zip',
+      'Zangria · Zip',
+    ]);
+    for (const p of gpDropProducts) {
+      assert.equal(p.price, '$275.00');
+      assert.equal(p.thc, 'Lab results pending');
+      assert.equal(p.leaveTypeBlank, true);
+      assert.equal(p.gpDrop, true);
+      assert.equal(p.tiers, undefined);
+      assert.ok(!/indica|sativa|hybrid/i.test(p.type));
+      assert.match(p.note, /half ounce \(14g\)/);
+      assert.match(p.note, /Multi-zip discounts available, message us/);
+    }
+    const banana = gpDropProducts[0];
+    addToCart({
+      batch: banana.batch,
+      name: banana.name,
+      type: banana.type,
+      price: 275,
+      tone: banana.tone,
+      img: banana.img,
+      categories: banana.categories,
+    });
+    assert.equal(getCart().length, 1);
+    assert.equal(getCart()[0].name, 'Banana Taffy · Zip');
+    assert.equal(getCart()[0].price, 275);
+    assert.equal(cartTotal(), 275);
+    const quote = cartBreakdown({});
+    assert.equal(quote.subtotal, 275);
+    assert.equal(quote.shipping, 0);
+    assert.equal(quote.poundsSubtotal, 0);
+    assert.ok(quote.subtotal > 150);
+  });
 });

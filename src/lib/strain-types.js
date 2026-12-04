@@ -143,6 +143,7 @@ export function cultivarKeyForProduct(p) {
 }
 
 export function inferEffects(p) {
+  if (p.leaveTypeBlank) return [];
   if (Array.isArray(p.vibes) && p.vibes.length) return p.vibes;
   if (Array.isArray(p.effects) && p.effects.length) return p.effects;
   const key = cultivarKeyForProduct(p);
@@ -151,6 +152,7 @@ export function inferEffects(p) {
 }
 
 export function inferType(p) {
+  if (p.leaveTypeBlank) return null;
   if (p.strainType) return p.strainType;
   if (isMushroomOnly(p)) return null;
   const key = cultivarKeyForProduct(p);

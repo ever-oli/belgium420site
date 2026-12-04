@@ -76,6 +76,50 @@ export const mocDropHero = '/inventory/new-drop/moc-group.jpg';
 export const mocInJarPoster = '/inventory/new-drop/moc-in-jar.jpg';
 export const mocInJarVideo = '/media/moc-in-jar.mp4';
 
+/** Growing Pains, Michigan. $275 per zip. Each jar is a half ounce (14g). Type left blank. */
+function gpZip(name, batch, file, tone) {
+  return {
+    name: `${name} · Zip`,
+    type: 'Growing Pains · Michigan · Half ounce (14g)',
+    price: '$275.00',
+    thc: pending,
+    tone,
+    batch,
+    categories: ['flower', 'small-sizes'],
+    img: `/inventory/new-drop/${file}`,
+    newDrop: true,
+    gpDrop: true,
+    leaveTypeBlank: true,
+    note: 'Each jar is a half ounce (14g). Multi-zip discounts available, message us',
+  };
+}
+
+export const gpDropProducts = [
+  gpZip('Banana Taffy', 'B420-2026-GP01', 'gp-banana-taffy.jpg', 'yellow'),
+  gpZip('Mystery flavor', 'B420-2026-GP02', 'gp-mystery-flavor.jpg', 'red'),
+  gpZip('Burnout OG', 'B420-2026-GP03', 'gp-burnout-og.jpg', 'yellow'),
+  gpZip('Honey Banana', 'B420-2026-GP04', 'gp-honey-banana.jpg', 'red'),
+  gpZip('Los Muertos', 'B420-2026-GP05', 'gp-los-muertos.jpg', 'yellow'),
+  gpZip('Petrol', 'B420-2026-GP06', 'gp-petrol.jpg', 'red'),
+  gpZip('Pink Pearls', 'B420-2026-GP07', 'gp-pink-pearls.jpg', 'yellow'),
+  gpZip('Zangria', 'B420-2026-GP08', 'gp-zangria.jpg', 'red'),
+];
+
+/** Literal paths so scripts/optimize-inventory.mjs can see them (it does not read template strings). */
+export const gpDropMedia = [
+  { img: '/inventory/new-drop/gp-group.jpg' },
+  { img: '/inventory/new-drop/gp-banana-taffy.jpg' },
+  { img: '/inventory/new-drop/gp-mystery-flavor.jpg' },
+  { img: '/inventory/new-drop/gp-burnout-og.jpg' },
+  { img: '/inventory/new-drop/gp-honey-banana.jpg' },
+  { img: '/inventory/new-drop/gp-los-muertos.jpg' },
+  { img: '/inventory/new-drop/gp-petrol.jpg' },
+  { img: '/inventory/new-drop/gp-pink-pearls.jpg' },
+  { img: '/inventory/new-drop/gp-zangria.jpg' },
+];
+
+export const gpDropHero = '/inventory/new-drop/gp-group.jpg';
+
 /** Add a row when another Muha Meds All-In-One flavor is confirmed on the box. */
 const muhaAllInOneFlavors = [
   { id: 'arctic-blueberry', label: 'Arctic Blueberry (Hybrid)' },
@@ -107,6 +151,7 @@ const hollowTipCartFlavors = [
 
 export const newDropProducts = [
   ...mocDropProducts,
+  ...gpDropProducts,
   flower(
     'Toad Venom / Frog Poison',
     925,
