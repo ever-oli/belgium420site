@@ -959,6 +959,78 @@
     "avif": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-400.avif 400w, /opt/inventory/new-drop/moc-sunset-sherbert-pm-800.avif 800w",
     "thumb": "/opt/inventory/new-drop/moc-sunset-sherbert-pm-400.webp"
   },
+  "/inventory/new-drop/gp-group.jpg": {
+    "src": "/opt/inventory/new-drop/gp-group-800.webp",
+    "width": 800,
+    "height": 1067,
+    "srcset": "/opt/inventory/new-drop/gp-group-400.webp 400w, /opt/inventory/new-drop/gp-group-800.webp 800w",
+    "avif": "/opt/inventory/new-drop/gp-group-400.avif 400w, /opt/inventory/new-drop/gp-group-800.avif 800w",
+    "thumb": "/opt/inventory/new-drop/gp-group-400.webp"
+  },
+  "/inventory/new-drop/gp-banana-taffy.jpg": {
+    "src": "/opt/inventory/new-drop/gp-banana-taffy-196.webp",
+    "width": 196,
+    "height": 196,
+    "srcset": "/opt/inventory/new-drop/gp-banana-taffy-196.webp 196w",
+    "avif": "/opt/inventory/new-drop/gp-banana-taffy-196.avif 196w",
+    "thumb": "/opt/inventory/new-drop/gp-banana-taffy-196.webp"
+  },
+  "/inventory/new-drop/gp-mystery-flavor.jpg": {
+    "src": "/opt/inventory/new-drop/gp-mystery-flavor-230.webp",
+    "width": 230,
+    "height": 230,
+    "srcset": "/opt/inventory/new-drop/gp-mystery-flavor-230.webp 230w",
+    "avif": "/opt/inventory/new-drop/gp-mystery-flavor-230.avif 230w",
+    "thumb": "/opt/inventory/new-drop/gp-mystery-flavor-230.webp"
+  },
+  "/inventory/new-drop/gp-burnout-og.jpg": {
+    "src": "/opt/inventory/new-drop/gp-burnout-og-186.webp",
+    "width": 186,
+    "height": 186,
+    "srcset": "/opt/inventory/new-drop/gp-burnout-og-186.webp 186w",
+    "avif": "/opt/inventory/new-drop/gp-burnout-og-186.avif 186w",
+    "thumb": "/opt/inventory/new-drop/gp-burnout-og-186.webp"
+  },
+  "/inventory/new-drop/gp-honey-banana.jpg": {
+    "src": "/opt/inventory/new-drop/gp-honey-banana-212.webp",
+    "width": 212,
+    "height": 212,
+    "srcset": "/opt/inventory/new-drop/gp-honey-banana-212.webp 212w",
+    "avif": "/opt/inventory/new-drop/gp-honey-banana-212.avif 212w",
+    "thumb": "/opt/inventory/new-drop/gp-honey-banana-212.webp"
+  },
+  "/inventory/new-drop/gp-los-muertos.jpg": {
+    "src": "/opt/inventory/new-drop/gp-los-muertos-251.webp",
+    "width": 251,
+    "height": 251,
+    "srcset": "/opt/inventory/new-drop/gp-los-muertos-251.webp 251w",
+    "avif": "/opt/inventory/new-drop/gp-los-muertos-251.avif 251w",
+    "thumb": "/opt/inventory/new-drop/gp-los-muertos-251.webp"
+  },
+  "/inventory/new-drop/gp-petrol.jpg": {
+    "src": "/opt/inventory/new-drop/gp-petrol-270.webp",
+    "width": 270,
+    "height": 270,
+    "srcset": "/opt/inventory/new-drop/gp-petrol-270.webp 270w",
+    "avif": "/opt/inventory/new-drop/gp-petrol-270.avif 270w",
+    "thumb": "/opt/inventory/new-drop/gp-petrol-270.webp"
+  },
+  "/inventory/new-drop/gp-pink-pearls.jpg": {
+    "src": "/opt/inventory/new-drop/gp-pink-pearls-317.webp",
+    "width": 317,
+    "height": 317,
+    "srcset": "/opt/inventory/new-drop/gp-pink-pearls-317.webp 317w",
+    "avif": "/opt/inventory/new-drop/gp-pink-pearls-317.avif 317w",
+    "thumb": "/opt/inventory/new-drop/gp-pink-pearls-317.webp"
+  },
+  "/inventory/new-drop/gp-zangria.jpg": {
+    "src": "/opt/inventory/new-drop/gp-zangria-365.webp",
+    "width": 365,
+    "height": 365,
+    "srcset": "/opt/inventory/new-drop/gp-zangria-365.webp 365w",
+    "avif": "/opt/inventory/new-drop/gp-zangria-365.avif 365w",
+    "thumb": "/opt/inventory/new-drop/gp-zangria-365.webp"
+  },
   "/inventory/new-drop/hollow-tip-carts.jpg": {
     "src": "/opt/inventory/new-drop/hollow-tip-carts-400.webp",
     "width": 400,

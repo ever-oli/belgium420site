@@ -175,6 +175,7 @@ function isBrandLineProduct(p) {
 }
 
 function shouldSkipLeafly(p, cleaned) {
+  if (p.leaveTypeBlank) return true;
   if (isMushroomOnly(p)) return true;
   if (isBrandLineProduct(p)) return true;
   if (isGenericStrainName(cleaned)) return true;
@@ -440,10 +441,20 @@ async function main() {
         : 'Owner: indica-hybrid.';
     }
 
-    const resolvedType = match === 'n/a' ? '' : shopType;
-    const resolvedEffects = siteEffects.length
-      ? siteEffects
-      : (leaflyEffects.length ? leaflyEffects : ((web && web.effects) || []));
+    if (p.leaveTypeBlank) {
+      match = 'unmatched';
+      if (!notes) {
+        notes = 'Owner left indica/sativa blank. No genetics assigned.';
+        confidence = confidence || 'low';
+      }
+    }
+
+    const resolvedType = p.leaveTypeBlank || match === 'n/a' ? '' : shopType;
+    const resolvedEffects = p.leaveTypeBlank
+      ? []
+      : siteEffects.length
+        ? siteEffects
+        : (leaflyEffects.length ? leaflyEffects : ((web && web.effects) || []));
 
     if (!confidence && match === 'unmatched') confidence = 'low';
 

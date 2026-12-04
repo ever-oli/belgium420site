@@ -1,8 +1,8 @@
 {
-  "skus": 142,
+  "skus": 150,
   "withType": 138,
   "withEffects": 62,
-  "typeGap": 4,
+  "typeGap": 12,
   "indica": 11,
   "hybrid": 45,
   "sativa": 3,
@@ -12,10 +12,18 @@
   "webSearch": 1,
   "brandLine": 30,
   "na": 4,
-  "unmatched": 38,
+  "unmatched": 46,
   "unmatchedNames": [
     "Piña x Zkittlez · Zip",
     "Bacio x Lemon Up · Zip",
+    "Banana Taffy · Zip",
+    "Mystery flavor · Zip",
+    "Burnout OG · Zip",
+    "Honey Banana · Zip",
+    "Los Muertos · Zip",
+    "Petrol · Zip",
+    "Pink Pearls · Zip",
+    "Zangria · Zip",
     "Toad Venom / Frog Poison",
     "Candy Light",
     "Hollow Tip Carts: 20 Strain Box",
@@ -53,8 +61,8 @@
     "White Sunset · Pound",
     "Candy Rizz · Pound"
   ],
-  "photos": 192,
-  "orphans": 50,
+  "photos": 201,
+  "orphans": 51,
   "missing": 0,
   "xlsx": "/agent/repos/belgium420site/Inventory/belgium420-inventory.xlsx"
 }
