@@ -16,6 +16,20 @@ globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
 
 const { addToCart, getCart, cartTotal, cartCount, cartBreakdown, removeFromCart, stepQty, setQty, itemLineTotal, itemQty } = await import('../src/scripts/cart.ts');
 
+/** Same merchandise total as public/api/orders.php: trust each line's unit price, then round(sum(price * qty), 2). Bands are not recomputed. */
+function ordersPhpMerchandise(items) {
+  let recomputed = 0;
+  for (const it of items) {
+    const iprice = Number(it.price);
+    let iqty = Math.trunc(Number(it.qty));
+    if (!Number.isFinite(iqty) || iqty < 1) iqty = 1;
+    if (iqty > 999) iqty = 999;
+    if (!it.name || !(iprice > 0)) continue;
+    recomputed += iprice * iqty;
+  }
+  return Math.round(recomputed * 100) / 100;
+}
+
 const judge = {
   batch: 'JUDGE-1700', name: 'The Judge', type: 'Hybrid • 1700g jar', price: 1700,
   tone: 'yellow', img: '/inventory/pounds/the-judge-1700-pound.jpeg', categories: ['pounds'], isPound: true,
@@ -212,8 +226,19 @@ describe('cart qty', () => {
     assert.equal(getCart().length, 0);
   });
 
-  test('a Growing Pains zip is $275 and ships free', async () => {
-    const { gpDropProducts } = await import('../src/data/new-drop.js');
+  test('Growing Pains prices each flavor on its own volume band', async () => {
+    const { gpDropProducts, GP_JAR_PRICE, GP_ZIP_PRICE, GP_PRICE_LABEL, mocDropProducts } = await import('../src/data/new-drop.js');
+    const { unitPriceForQty, GP_JAR_BATCHES } = await import('../src/lib/tier-pricing.js');
+    assert.equal(GP_JAR_PRICE, 140);
+    assert.equal(GP_ZIP_PRICE, 275);
+    assert.equal(GP_PRICE_LABEL, '$140 per half-ounce jar · $275 a zip (2 of the same flavor) · mixed pairs $280');
+    assert.deepEqual(gpDropProducts.map((p) => p.batch), GP_JAR_BATCHES);
+    for (const batch of GP_JAR_BATCHES) {
+      assert.equal(unitPriceForQty(batch, 1), 140);
+      assert.equal(unitPriceForQty(batch, 2), 137.5);
+      assert.equal(unitPriceForQty(batch, 3), 137.5);
+      assert.equal(unitPriceForQty(batch, 4), 137.5);
+    }
     assert.equal(gpDropProducts.length, 8);
     const names = gpDropProducts.map((p) => p.name);
     assert.deepEqual(names, [
@@ -227,7 +252,8 @@ describe('cart qty', () => {
       'Zangria · Zip',
     ]);
     for (const p of gpDropProducts) {
-      assert.equal(p.price, '$275.00');
+      assert.equal(p.price, GP_PRICE_LABEL);
+      assert.equal(p.jarPrice, 140);
       assert.equal(p.thc, 'Lab results pending');
       assert.equal(p.leaveTypeBlank, true);
       assert.equal(p.gpDrop, true);
@@ -235,25 +261,73 @@ describe('cart qty', () => {
       assert.ok(!/indica|sativa|hybrid/i.test(p.type));
       assert.match(p.note, /half ounce \(14g\)/);
       assert.match(p.note, /Multi-zip discounts available, message us/);
+      assert.deepEqual(p.categories, ['flower', 'small-sizes']);
     }
+    for (const p of mocDropProducts) {
+      assert.equal(p.price, '$525.00');
+      assert.equal(p.jarPrice, undefined);
+    }
+
     const banana = gpDropProducts[0];
-    addToCart({
-      batch: banana.batch,
-      name: banana.name,
-      type: banana.type,
-      price: 275,
-      tone: banana.tone,
-      img: banana.img,
-      categories: banana.categories,
+    const petrol = gpDropProducts.find((p) => p.batch === 'B420-2026-GP06');
+    const line = (p, qty = 1) => ({
+      batch: p.batch,
+      name: p.name,
+      type: p.type,
+      price: p.jarPrice,
+      tone: p.tone,
+      img: p.img,
+      categories: p.categories,
+      baseBatch: p.batch,
+      qty,
     });
+
+    addToCart(line(banana));
     assert.equal(getCart().length, 1);
     assert.equal(getCart()[0].name, 'Banana Taffy · Zip');
-    assert.equal(getCart()[0].price, 275);
+    assert.equal(getCart()[0].price, 140);
+    assert.equal(cartTotal(), 140);
+    let quote = cartBreakdown({});
+    assert.equal(quote.subtotal, 140);
+    assert.equal(quote.shipping, 25);
+    assert.equal(quote.poundsSubtotal, 0);
+    assert.equal(quote.total, 165);
+
+    addToCart(line(banana));
+    assert.equal(getCart()[0].qty, 2);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(itemLineTotal(getCart()[0]), 275);
     assert.equal(cartTotal(), 275);
-    const quote = cartBreakdown({});
+    quote = cartBreakdown({});
     assert.equal(quote.subtotal, 275);
     assert.equal(quote.shipping, 0);
+    assert.equal(quote.total, 275);
+    assert.equal(ordersPhpMerchandise(getCart()), 275);
+
+    setQty(banana.batch, 3);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(cartTotal(), 412.5);
+    assert.equal(ordersPhpMerchandise(getCart()), 412.5);
+
+    setQty(banana.batch, 4);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(cartTotal(), 550);
+    assert.equal(ordersPhpMerchandise(getCart()), 550);
+
+    setQty(banana.batch, 1);
+    assert.equal(getCart()[0].price, 140);
+    assert.equal(cartTotal(), 140);
+
+    addToCart(line(petrol));
+    const mixed = getCart();
+    assert.equal(mixed.length, 2);
+    assert.equal(mixed.every((it) => it.price === 140), true);
+    assert.equal(cartTotal(), 280);
+    quote = cartBreakdown({});
+    assert.equal(quote.subtotal, 280);
+    assert.equal(quote.shipping, 0);
+    assert.equal(quote.total, 280);
     assert.equal(quote.poundsSubtotal, 0);
-    assert.ok(quote.subtotal > 150);
+    assert.equal(ordersPhpMerchandise(mixed), 280);
   });
 });

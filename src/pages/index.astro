@@ -2,7 +2,7 @@
 import { typeDefs, inferType, inferEffects } from '../lib/strain-types.js';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportContactPoint, supportMailto } from '../lib/support.js';
-import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo, gpDropProducts, gpDropHero } from '../data/new-drop.js';
+import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo, gpDropProducts, gpDropHero, GP_PRICE_LABEL } from '../data/new-drop.js';
 import { HOLLOW_TIPS_BATCHES, HOLLOW_TIPS_TIERS } from '../lib/tier-pricing.js';
 import { savePercents } from '../lib/tier-savings.js';
 import imageManifest from '../data/image-manifest.json';
@@ -2392,6 +2392,8 @@ const typeCounts = [
       font-size: 1rem;
       color: var(--belgian-yellow);
       font-weight: 600;
+      line-height: 1.35;
+      text-wrap: pretty;
     }
     .product-variants {
       display: flex;
@@ -4177,6 +4179,15 @@ const typeCounts = [
       letter-spacing: 0;
       color: var(--concrete);
     }
+    .gp-offer {
+      margin: .85rem 0 0;
+      max-width: 38rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.4;
+      color: var(--chalk);
+      text-wrap: pretty;
+    }
     .moc-facts {
       display: flex;
       flex-wrap: wrap;
@@ -4220,6 +4231,7 @@ const typeCounts = [
     .drop-card-media img { display: block; }
     .drop-card-body { padding: 1.05rem 1.1rem 1.15rem; display: flex; flex-direction: column; gap: .15rem; flex: 1; }
     .card-name { margin: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.25; }
+    .card-price { margin: .25rem 0 0; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
     .card-type, .card-lab, .card-note { margin: 0; color: #8b8e99; font-size: .8rem; }
     .card-lab { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .72rem; }
     .card-note { margin-top: .35rem; color: var(--amber); }
@@ -4549,7 +4561,7 @@ const typeCounts = [
           <h2 class="moc-brand">Growing Pains</h2>
           <p class="moc-tagline">Michigan</p>
           <p class="moc-lead">Eight flavors. Each jar is a half ounce (14g).</p>
-          <p class="moc-price">$275 <span>per zip</span></p>
+          <p class="gp-offer">{GP_PRICE_LABEL}</p>
           <p class="moc-lead">Multi-zip discounts available, message us</p>
           <ul class="moc-facts">
             <li>Michigan</li>
@@ -4562,7 +4574,7 @@ const typeCounts = [
         {gpDropProducts.map((p) => {
           const picture = p.img ? imageManifest[p.img] : null;
           const src = picture?.src || p.img;
-          const priceNum = parseFloat(String(p.price).replace(/[^0-9.]/g, '')) || 0;
+          const priceNum = p.jarPrice;
           return (
             <article class="drop-card" data-cats={p.categories.join(' ')}>
               <div class="drop-card-media">
@@ -4766,9 +4778,10 @@ const typeCounts = [
         const firstAmt = (p.price || '$0').match(/[\d,]+(?:\.\d+)?/);
         const priceNum = tiers.length
           ? tiers[0].price
-          : defaultVariant
-            ? defaultVariant.price
-            : (firstAmt ? parseFloat(firstAmt[0].replace(/,/g, '')) || 0 : 0);
+          : (typeof p.jarPrice === 'number' ? p.jarPrice
+            : defaultVariant
+              ? defaultVariant.price
+              : (firstAmt ? parseFloat(firstAmt[0].replace(/,/g, '')) || 0 : 0));
         const cartName = firstFlavor
           ? `${p.name} · ${firstFlavor.label}`
           : defaultVariant ? `${p.name} · ${defaultVariant.label}` : p.name;

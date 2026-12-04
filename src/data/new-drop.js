@@ -76,12 +76,18 @@ export const mocDropHero = '/inventory/new-drop/moc-group.jpg';
 export const mocInJarPoster = '/inventory/new-drop/moc-in-jar.jpg';
 export const mocInJarVideo = '/media/moc-in-jar.mp4';
 
-/** Growing Pains, Michigan. $275 per zip. Each jar is a half ounce (14g). Type left blank. */
+/** Shown on the hero and every Growing Pains card. Cart bands live in tier-pricing.js. */
+export const GP_JAR_PRICE = 140;
+export const GP_ZIP_PRICE = 275;
+export const GP_PRICE_LABEL = '$140 per half-ounce jar · $275 a zip (2 of the same flavor) · mixed pairs $280';
+
+/** Growing Pains, Michigan. Each jar is a half ounce (14g). Type left blank. Same-flavor volume pricing only. */
 function gpZip(name, batch, file, tone) {
   return {
     name: `${name} · Zip`,
     type: 'Growing Pains · Michigan · Half ounce (14g)',
-    price: '$275.00',
+    price: GP_PRICE_LABEL,
+    jarPrice: GP_JAR_PRICE,
     thc: pending,
     tone,
     batch,

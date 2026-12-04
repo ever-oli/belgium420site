@@ -96,6 +96,30 @@ for (const batch of HOLLOW_TIPS_BATCHES) {
   TIER_CATALOG[batch] = { tiers: HOLLOW_TIPS_TIERS };
 }
 
+/**
+ * Growing Pains jars. Each flavor is its own batch, so flavors are not pooled.
+ * 1 jar $140. 2 or more of that same flavor are $137.50 each ($275 / $412.50 / $550).
+ */
+export const GP_JAR_TIERS = [
+  { max: 1, price: 140 },
+  { max: null, price: 137.5 },
+];
+
+export const GP_JAR_BATCHES = [
+  'B420-2026-GP01',
+  'B420-2026-GP02',
+  'B420-2026-GP03',
+  'B420-2026-GP04',
+  'B420-2026-GP05',
+  'B420-2026-GP06',
+  'B420-2026-GP07',
+  'B420-2026-GP08',
+];
+
+for (const batch of GP_JAR_BATCHES) {
+  TIER_CATALOG[batch] = { tiers: GP_JAR_TIERS };
+}
+
 export function baseBatchOf(batch) {
   const id = String(batch || '');
   for (const key of Object.keys(TIER_CATALOG)) {
