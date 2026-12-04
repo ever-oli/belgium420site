@@ -16,6 +16,20 @@ globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
 
 const { addToCart, getCart, cartTotal, cartCount, cartBreakdown, removeFromCart, stepQty, setQty, itemLineTotal, itemQty } = await import('../src/scripts/cart.ts');
 
+/** Same merchandise total as public/api/orders.php: trust each line's unit price, then round(sum(price * qty), 2). Bands are not recomputed. */
+function ordersPhpMerchandise(items) {
+  let recomputed = 0;
+  for (const it of items) {
+    const iprice = Number(it.price);
+    let iqty = Math.trunc(Number(it.qty));
+    if (!Number.isFinite(iqty) || iqty < 1) iqty = 1;
+    if (iqty > 999) iqty = 999;
+    if (!it.name || !(iprice > 0)) continue;
+    recomputed += iprice * iqty;
+  }
+  return Math.round(recomputed * 100) / 100;
+}
+
 const judge = {
   batch: 'JUDGE-1700', name: 'The Judge', type: 'Hybrid • 1700g jar', price: 1700,
   tone: 'yellow', img: '/inventory/pounds/the-judge-1700-pound.jpeg', categories: ['pounds'], isPound: true,
@@ -212,11 +226,19 @@ describe('cart qty', () => {
     assert.equal(getCart().length, 0);
   });
 
-  test('a Growing Pains jar is $140 and a second jar stays $140', async () => {
+  test('Growing Pains prices each flavor on its own volume band', async () => {
     const { gpDropProducts, GP_JAR_PRICE, GP_ZIP_PRICE, GP_PRICE_LABEL, mocDropProducts } = await import('../src/data/new-drop.js');
+    const { unitPriceForQty, GP_JAR_BATCHES } = await import('../src/lib/tier-pricing.js');
     assert.equal(GP_JAR_PRICE, 140);
     assert.equal(GP_ZIP_PRICE, 275);
-    assert.equal(GP_PRICE_LABEL, '$140 per half-ounce jar, $275 a zip');
+    assert.equal(GP_PRICE_LABEL, '$140 per half-ounce jar · $275 a zip (2 of the same flavor) · mixed pairs $280');
+    assert.deepEqual(gpDropProducts.map((p) => p.batch), GP_JAR_BATCHES);
+    for (const batch of GP_JAR_BATCHES) {
+      assert.equal(unitPriceForQty(batch, 1), 140);
+      assert.equal(unitPriceForQty(batch, 2), 137.5);
+      assert.equal(unitPriceForQty(batch, 3), 137.5);
+      assert.equal(unitPriceForQty(batch, 4), 137.5);
+    }
     assert.equal(gpDropProducts.length, 8);
     const names = gpDropProducts.map((p) => p.name);
     assert.deepEqual(names, [
@@ -256,6 +278,7 @@ describe('cart qty', () => {
       tone: p.tone,
       img: p.img,
       categories: p.categories,
+      baseBatch: p.batch,
       qty,
     });
 
@@ -270,23 +293,31 @@ describe('cart qty', () => {
     assert.equal(quote.poundsSubtotal, 0);
     assert.equal(quote.total, 165);
 
-    setQty(banana.batch, 2);
-    assert.equal(getCart()[0].price, 140);
-    assert.equal(itemLineTotal(getCart()[0]), 280);
-    assert.equal(cartTotal(), 280);
+    addToCart(line(banana));
+    assert.equal(getCart()[0].qty, 2);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(itemLineTotal(getCart()[0]), 275);
+    assert.equal(cartTotal(), 275);
     quote = cartBreakdown({});
-    assert.equal(quote.subtotal, 280);
+    assert.equal(quote.subtotal, 275);
     assert.equal(quote.shipping, 0);
+    assert.equal(quote.total, 275);
+    assert.equal(ordersPhpMerchandise(getCart()), 275);
 
     setQty(banana.batch, 3);
-    assert.equal(getCart()[0].price, 140);
-    assert.equal(cartTotal(), 420);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(cartTotal(), 412.5);
+    assert.equal(ordersPhpMerchandise(getCart()), 412.5);
 
     setQty(banana.batch, 4);
-    assert.equal(getCart()[0].price, 140);
-    assert.equal(cartTotal(), 560);
+    assert.equal(getCart()[0].price, 137.5);
+    assert.equal(cartTotal(), 550);
+    assert.equal(ordersPhpMerchandise(getCart()), 550);
 
     setQty(banana.batch, 1);
+    assert.equal(getCart()[0].price, 140);
+    assert.equal(cartTotal(), 140);
+
     addToCart(line(petrol));
     const mixed = getCart();
     assert.equal(mixed.length, 2);
@@ -295,6 +326,8 @@ describe('cart qty', () => {
     quote = cartBreakdown({});
     assert.equal(quote.subtotal, 280);
     assert.equal(quote.shipping, 0);
+    assert.equal(quote.total, 280);
     assert.equal(quote.poundsSubtotal, 0);
+    assert.equal(ordersPhpMerchandise(mixed), 280);
   });
 });

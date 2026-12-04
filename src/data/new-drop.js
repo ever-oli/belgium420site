@@ -76,16 +76,12 @@ export const mocDropHero = '/inventory/new-drop/moc-group.jpg';
 export const mocInJarPoster = '/inventory/new-drop/moc-in-jar.jpg';
 export const mocInJarVideo = '/media/moc-in-jar.mp4';
 
-/** Half-ounce jar and advertised zip (two jars). Cart charges jarPrice only. */
+/** Shown on the hero and every Growing Pains card. Cart bands live in tier-pricing.js. */
 export const GP_JAR_PRICE = 140;
 export const GP_ZIP_PRICE = 275;
-export const GP_PRICE_LABEL = `$${GP_JAR_PRICE} per half-ounce jar, $${GP_ZIP_PRICE} a zip`;
+export const GP_PRICE_LABEL = '$140 per half-ounce jar · $275 a zip (2 of the same flavor) · mixed pairs $280';
 
-/**
- * Growing Pains, Michigan. Each jar is a half ounce (14g). Type left blank.
- * The zip price is shown on the page. It is not a cart tier: checkout charges
- * price × qty, and three jars at $415 is not a cent-accurate unit price.
- */
+/** Growing Pains, Michigan. Each jar is a half ounce (14g). Type left blank. Same-flavor volume pricing only. */
 function gpZip(name, batch, file, tone) {
   return {
     name: `${name} · Zip`,

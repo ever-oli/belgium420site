@@ -2,7 +2,7 @@
 import { typeDefs, inferType, inferEffects } from '../lib/strain-types.js';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportContactPoint, supportMailto } from '../lib/support.js';
-import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo, gpDropProducts, gpDropHero, GP_JAR_PRICE, GP_ZIP_PRICE } from '../data/new-drop.js';
+import { newDropProducts, mocDropProducts, mocDropHero, mocInJarPoster, mocInJarVideo, gpDropProducts, gpDropHero, GP_PRICE_LABEL } from '../data/new-drop.js';
 import { HOLLOW_TIPS_BATCHES, HOLLOW_TIPS_TIERS } from '../lib/tier-pricing.js';
 import { savePercents } from '../lib/tier-savings.js';
 import imageManifest from '../data/image-manifest.json';
@@ -4179,6 +4179,15 @@ const typeCounts = [
       letter-spacing: 0;
       color: var(--concrete);
     }
+    .gp-offer {
+      margin: .85rem 0 0;
+      max-width: 38rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.4;
+      color: var(--chalk);
+      text-wrap: pretty;
+    }
     .moc-facts {
       display: flex;
       flex-wrap: wrap;
@@ -4552,8 +4561,7 @@ const typeCounts = [
           <h2 class="moc-brand">Growing Pains</h2>
           <p class="moc-tagline">Michigan</p>
           <p class="moc-lead">Eight flavors. Each jar is a half ounce (14g).</p>
-          <p class="moc-price">${GP_JAR_PRICE} <span>per half-ounce jar</span></p>
-          <p class="moc-price">${GP_ZIP_PRICE} <span>a zip</span></p>
+          <p class="gp-offer">{GP_PRICE_LABEL}</p>
           <p class="moc-lead">Multi-zip discounts available, message us</p>
           <ul class="moc-facts">
             <li>Michigan</li>
