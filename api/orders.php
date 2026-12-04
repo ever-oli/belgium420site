@@ -411,6 +411,8 @@ if ($method === 'POST') {
         if ($icats) $item['categories'] = $icats;
         if (!empty($it['isPound']) || !empty($it['is_pound'])) $item['isPound'] = true;
         $items[] = $item;
+        // Trust the cart line. Volume bands are already on the unit price
+        // (Growing Pains: $140 for 1 jar, $137.50 for 2+ of that same flavor).
         $recomputed_total += $iprice * $iqty;
     }
     if (empty($items)) bad_request('No valid items in cart.');
