@@ -436,4 +436,188 @@ describe('customer accounts', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test('an unverified account cannot claim guest orders, points, or referral credit', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'b420-verify-'));
+    writeFileSync(path.join(dir, 'orders.json'), JSON.stringify([
+      {
+        id: 'B420-GUEST-OLD',
+        created_at: '2020-01-01T00:00:00+00:00',
+        email: 'kept@example.com',
+        name: 'Kept',
+        total: 250,
+        final_total: 250,
+        status: 'paid',
+        note: 'preserve me',
+        items: [{ name: 'Old jar', price: 250, qty: 1 }],
+      },
+    ]));
+    writeFileSync(path.join(dir, 'referrals.json'), JSON.stringify({
+      version: 1,
+      codes: {
+        KEEPME: {
+          code: 'KEEPME',
+          owner_name: 'Kept',
+          owner_email: 'kept@example.com',
+          pending: 12.5,
+          available: 40,
+          redeemed: 3,
+          referred_orders: 2,
+          active: true,
+        },
+      },
+      events: [{ id: 'EVT-KEEP', at: '2020-01-01T00:00:00+00:00', type: 'adjust', code: 'KEEPME', order_id: '', amount: 1, note: 'keep' }],
+      loyalty: [{
+        loyalty_id: 'B420-L-KEEP',
+        email: 'kept@example.com',
+        own_code: 'KEEPME',
+        placed_count: 1,
+        paid_count: 1,
+        lifetime_spend: 250,
+        order_history: [{ id: 'B420-GUEST-OLD', at: '2020-01-01T00:00:00+00:00', merch: 250, status: 'paid' }],
+      }],
+      updated_at: '2020-01-01T00:00:00+00:00',
+    }));
+    const script = `
+require ${JSON.stringify(LIB)};
+$mails = [];
+$opts = ['now' => 1735689600, 'mailer' => function ($mail) use (&$mails) { $mails[] = $mail; }];
+$boot = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot['set_cookie'], $m);
+$up = b420_auth_signup([
+  'sid' => $m[1], 'csrf' => $boot['body']['csrf'], 'ip' => '203.0.113.70',
+  'email' => 'kept@example.com', 'password' => 'correcthorsebattery', 'name' => 'Kept Person',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $up['set_cookie'] ?? '', $sm);
+$me = b420_auth_session($sm[1], $opts)['body']['account'];
+$verifyMail = null;
+foreach ($mails as $mail) {
+  if (($mail['subject'] ?? '') === 'Confirm your Belgium420 email') $verifyMail = $mail;
+}
+preg_match('/verify=([a-f0-9]{64})/', (string)($verifyMail['body'] ?? ''), $vm);
+$order = [
+  'id' => 'B420-NEW-UNVERIFIED', 'created_at' => '2025-01-02T00:00:00+00:00',
+  'name' => 'Kept Person', 'email' => 'kept@example.com',
+  'items' => [['name' => 'Jar', 'price' => 100, 'qty' => 1]],
+  'total' => 100, 'discount_percent' => 0, 'loyalty_id' => 'B420-L-KEEP', 'own_referral_code' => 'KEEPME',
+];
+b420_auth_prepare_checkout($order, ['sid' => $sm[1]], $opts);
+b420_on_order_created($order);
+$afterOrder = b420_auth_session($sm[1], $opts)['body']['account'];
+$ledger = json_decode(file_get_contents(b420_data_dir() . '/referrals.json'), true);
+$kept = null;
+foreach ($ledger['loyalty'] as $row) {
+  if (($row['loyalty_id'] ?? '') === 'B420-L-KEEP') $kept = $row;
+}
+$boot2 = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot2['set_cookie'], $m2);
+$asReset = b420_auth_reset([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.71',
+  'token' => $vm[1] ?? '', 'password' => 'anotherpass1',
+], $opts);
+$late = b420_auth_verify([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.72', 'token' => $vm[1] ?? '',
+], ['now' => 1735689600 + 90000, 'mailer' => $opts['mailer']]);
+$verified = b420_auth_verify([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.71',
+  'token' => $vm[1] ?? '',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $verified['set_cookie'] ?? '', $vmSid);
+$claimedSession = b420_auth_session($vmSid[1] ?? '', $opts);
+$claimed = $claimedSession['body']['account'];
+$again = b420_auth_verify([
+  'sid' => $vmSid[1] ?? '', 'csrf' => $verified['body']['csrf'] ?? '',
+  'ip' => '203.0.113.71', 'token' => $vm[1] ?? '',
+], $opts);
+$resets = file_get_contents(b420_auth_resets_path());
+$checkout = [
+  'id' => 'B420-CHECKOUT-TAKEOVER', 'created_at' => '2025-01-03T00:00:00+00:00',
+  'name' => 'Stranger', 'email' => 'kept@example.com',
+  'items' => [['name' => 'Jar', 'price' => 80, 'qty' => 1]],
+  'total' => 80, 'discount_percent' => 0, 'loyalty_id' => 'B420-L-KEEP', 'own_referral_code' => 'KEEPME',
+  'account_password' => 'correcthorsebattery',
+];
+$boot3 = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot3['set_cookie'], $m3);
+$wrong = b420_auth_prepare_checkout($checkout, [
+  'create_account' => true, 'password' => 'not-the-password', 'csrf' => $boot3['body']['csrf'],
+  'sid' => $m3[1], 'name' => 'Stranger', 'ip' => '203.0.113.80',
+], $opts);
+echo json_encode([
+  'verified_flag' => $me['email_verified'],
+  'code' => $me['referral_code'],
+  'points' => $me['points'],
+  'pending' => $me['referral_pending'],
+  'available' => $me['referral_available'],
+  'orders' => array_column($me['orders'], 'id'),
+  'mail_from' => $verifyMail['headers'][0] ?? '',
+  'bind' => !empty($order['loyalty_bind_id']),
+  'loyalty_email' => $order['loyalty_email'] ?? '',
+  'order_loyalty' => $order['loyalty_id'],
+  'kept_spend' => $kept['lifetime_spend'] ?? null,
+  'kept_pending' => $ledger['codes']['KEEPME']['pending'] ?? null,
+  'kept_available' => $ledger['codes']['KEEPME']['available'] ?? null,
+  'after_points' => $afterOrder['points'],
+  'after_orders' => array_column($afterOrder['orders'], 'id'),
+  'after_code' => $afterOrder['referral_code'],
+  'reset_status' => $asReset['status'],
+  'verify_status' => $verified['status'],
+  'claimed_verified' => $claimed['email_verified'] ?? false,
+  'claimed_code' => $claimed['referral_code'] ?? '',
+  'claimed_points' => $claimed['points'] ?? null,
+  'claimed_pending' => $claimed['referral_pending'] ?? null,
+  'claimed_available' => $claimed['referral_available'] ?? null,
+  'claimed_orders' => array_column($claimed['orders'] ?? [], 'id'),
+  'reuse' => $again['body']['error'] ?? '',
+  'expired' => $late['body']['error'] ?? '',
+  'token_stored' => str_contains($resets, $vm[1] ?? 'missing-token'),
+  'checkout_halt' => !empty($wrong['halt']),
+  'checkout_account' => $checkout['account_id'] ?? '',
+  'checkout_bind' => !empty($checkout['loyalty_bind_id']),
+]);
+`;
+    try {
+      const out = JSON.parse(php(script, dir));
+      assert.equal(out.verified_flag, false);
+      assert.notEqual(out.code, 'KEEPME');
+      assert.equal(out.points, 0);
+      assert.equal(out.pending, 0);
+      assert.equal(out.available, 0);
+      assert.deepEqual(out.orders, []);
+      assert.equal(out.mail_from, 'From: Belgium420 Orders <orders@belgium420.com>');
+      assert.equal(out.bind, true);
+      assert.equal(out.loyalty_email, '');
+      assert.notEqual(out.order_loyalty, 'B420-L-KEEP');
+      assert.equal(out.kept_spend, 250);
+      assert.equal(out.kept_pending, 12.5);
+      assert.equal(out.kept_available, 40);
+      assert.equal(out.after_points, 1);
+      assert.deepEqual(out.after_orders, []);
+      assert.notEqual(out.after_code, 'KEEPME');
+      assert.equal(out.reset_status, 400);
+      assert.equal(out.verify_status, 200);
+      assert.equal(out.claimed_verified, true);
+      assert.equal(out.claimed_code, 'KEEPME');
+      assert.equal(out.claimed_points, 3);
+      assert.equal(out.claimed_pending, 12.5);
+      assert.equal(out.claimed_available, 40);
+      assert.deepEqual(out.claimed_orders, ['B420-GUEST-OLD']);
+      assert.equal(out.reuse, 'This verification link is invalid or expired.');
+      assert.equal(out.expired, 'This verification link is invalid or expired.');
+      assert.equal(out.token_stored, false);
+      assert.equal(out.checkout_halt, false);
+      assert.equal(out.checkout_account, '');
+      assert.equal(out.checkout_bind, false);
+      const referrals = JSON.parse(readFileSync(path.join(dir, 'referrals.json'), 'utf8'));
+      assert.equal(referrals.codes.KEEPME.pending, 12.5);
+      assert.equal(referrals.codes.KEEPME.available, 40);
+      assert.equal(referrals.codes.KEEPME.redeemed, 3);
+      assert.equal(referrals.events.find((event) => event.id === 'EVT-KEEP').note, 'keep');
+      const orders = JSON.parse(readFileSync(path.join(dir, 'orders.json'), 'utf8'));
+      assert.equal(orders[0].id, 'B420-GUEST-OLD');
+      assert.equal(orders[0].note, 'preserve me');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

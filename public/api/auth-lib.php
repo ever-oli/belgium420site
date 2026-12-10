@@ -23,6 +23,7 @@ require_once __DIR__ . '/b420-store.php';
 
 const B420_AUTH_SESSION_TTL = 1209600;
 const B420_AUTH_RESET_TTL = 3600;
+const B420_AUTH_VERIFY_TTL = 86400;
 const B420_AUTH_SIGNUP_MESSAGE = 'If this email is new, your account is ready. If you already have one, log in or reset your password.';
 const B420_AUTH_RESET_MESSAGE = 'If an account exists for that email, we sent reset instructions.';
 const B420_AUTH_LOGIN_ERROR = 'Invalid email or password.';
@@ -452,7 +453,11 @@ function b420_auth_rate_clear(array &$state, string $key): void {
     }
 }
 
-function b420_auth_code_for(string $name, string $email, array $ledger): string {
+function b420_auth_is_verified(array $account): bool {
+    return !empty($account['email_verified']);
+}
+
+function b420_auth_unused_code(string $name, string $email, array $ledger): string {
     $base = b420_normalize_code((string) preg_replace('/\s+/', '', $name));
     if (strlen($base) < 3) {
         $local = explode('@', $email)[0] ?? '';
@@ -462,28 +467,27 @@ function b420_auth_code_for(string $name, string $email, array $ledger): string 
         $base = 'B420';
     }
     $base = substr($base, 0, 12);
-    $want = b420_normalize_email($email);
     $code = $base;
     for ($n = 0; $n < 8; $n++) {
         $code = b420_normalize_code($code);
-        if ($code === '') {
-            $code = 'B' . strtoupper(bin2hex(random_bytes(3)));
-        }
-        if (!isset($ledger['codes'][$code])) {
-            return $code;
-        }
-        $owner = b420_normalize_email((string) ($ledger['codes'][$code]['owner_email'] ?? ''));
-        if ($owner === '' || $owner === $want) {
+        if ($code !== '' && !isset($ledger['codes'][$code])) {
             return $code;
         }
         $code = substr($base, 0, 12) . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
     }
-    $fallback = b420_normalize_code('B' . strtoupper(bin2hex(random_bytes(4))));
-    return $fallback !== '' ? $fallback : 'B420' . strtoupper(bin2hex(random_bytes(2)));
+    do {
+        $code = b420_normalize_code('B' . strtoupper(bin2hex(random_bytes(4))));
+    } while ($code === '' || isset($ledger['codes'][$code]));
+    return $code;
 }
 
-/** @return array{loyalty_id:string,referral_code:string}|null */
-function b420_auth_attach_rewards(string $email, string $name): ?array {
+/**
+ * A private loyalty id and referral code. Does not read or modify an existing
+ * row for this email, so an unverified signup cannot claim guest rewards.
+ *
+ * @return array{loyalty_id:string,referral_code:string}|null
+ */
+function b420_auth_provision_isolated(string $name, string $email): ?array {
     if (!b420_ledger_acquire()) {
         return null;
     }
@@ -496,19 +500,94 @@ function b420_auth_attach_rewards(string $email, string $name): ?array {
         $beforeLoyalty = count($ledger['loyalty']);
         $beforeEvents = count($ledger['events']);
         $beforeRows = $ledger['codes'];
+        $loyaltyId = b420_auth_new_loyalty_id();
+        $code = b420_auth_unused_code($name, $email, $ledger);
+        b420_ensure_code($ledger, $code, ['owner_name' => $name]);
+        b420_upsert_loyalty($ledger, [
+            'loyalty_id' => $loyaltyId,
+            'email' => '',
+            'own_code' => $code,
+        ]);
+        if (!b420_ledger_preserved($ledger, $beforeCodes, $beforeLoyalty, $beforeEvents)) {
+            return null;
+        }
+        foreach ($beforeRows as $existingCode => $row) {
+            if (!is_array($row) || !isset($ledger['codes'][$existingCode]) || !is_array($ledger['codes'][$existingCode])) {
+                return null;
+            }
+            foreach (['pending', 'available', 'redeemed', 'referred_orders'] as $field) {
+                if ((float) ($ledger['codes'][$existingCode][$field] ?? 0) !== (float) ($row[$field] ?? 0)) {
+                    return null;
+                }
+            }
+        }
+        if (!b420_write_ledger($ledger)) {
+            return null;
+        }
+        return ['loyalty_id' => $loyaltyId, 'referral_code' => $code];
+    } finally {
+        b420_ledger_release();
+    }
+}
 
-        $loyaltyId = '';
-        $code = '';
-        $idx = b420_find_loyalty($ledger, '', $email);
-        if ($idx !== null && is_array($ledger['loyalty'][$idx])) {
-            $loyaltyId = trim((string) ($ledger['loyalty'][$idx]['loyalty_id'] ?? ''));
-            $code = b420_normalize_code((string) ($ledger['loyalty'][$idx]['own_code'] ?? ''));
+/**
+ * After the inbox is proven, point the account at the loyalty row and referral
+ * code already stored for this email. Provisional spend is added once.
+ *
+ * @return array{loyalty_id:string,referral_code:string}|null
+ */
+function b420_auth_claim_email_rewards(array $account): ?array {
+    $email = b420_normalize_email((string) ($account['email'] ?? ''));
+    $name = b420_auth_clean_name((string) ($account['name'] ?? ''));
+    $provisionalId = trim((string) ($account['loyalty_id'] ?? ''));
+    $provisionalCode = b420_normalize_code((string) ($account['referral_code'] ?? ''));
+    if ($email === '') {
+        return null;
+    }
+    if (!b420_ledger_acquire()) {
+        return null;
+    }
+    try {
+        if (!b420_ledger_file_ok()) {
+            return null;
+        }
+        $ledger = b420_read_ledger();
+        $beforeCodes = array_keys($ledger['codes']);
+        $beforeLoyalty = count($ledger['loyalty']);
+        $beforeEvents = count($ledger['events']);
+        $beforeRows = $ledger['codes'];
+        $historical = b420_find_loyalty($ledger, '', $email);
+        $provisional = $provisionalId !== '' ? b420_find_loyalty($ledger, $provisionalId, '') : null;
+        $loyaltyId = $provisionalId;
+        $code = $provisionalCode;
+        if ($historical !== null && is_array($ledger['loyalty'][$historical])) {
+            $historicalId = trim((string) ($ledger['loyalty'][$historical]['loyalty_id'] ?? ''));
+            if ($historicalId !== '' && $historicalId !== $provisionalId) {
+                $loyaltyId = $historicalId;
+                $owned = b420_normalize_code((string) ($ledger['loyalty'][$historical]['own_code'] ?? ''));
+                if ($owned !== '') {
+                    $code = $owned;
+                }
+                $extra = 0.0;
+                if ($provisional !== null && is_array($ledger['loyalty'][$provisional]) && empty($ledger['loyalty'][$provisional]['merged_into'])) {
+                    $extra = b420_round_money((float) ($ledger['loyalty'][$provisional]['lifetime_spend'] ?? 0));
+                    $ledger['loyalty'][$provisional]['merged_into'] = $loyaltyId;
+                }
+                if ($extra > 0) {
+                    b420_upsert_loyalty($ledger, [
+                        'loyalty_id' => $loyaltyId,
+                        'email' => $email,
+                        'own_code' => $code,
+                        'add_spend' => $extra,
+                    ]);
+                }
+            }
         }
         if ($loyaltyId === '') {
             $loyaltyId = b420_auth_new_loyalty_id();
         }
         if ($code === '') {
-            $code = b420_auth_code_for($name, $email, $ledger);
+            $code = b420_auth_unused_code($name !== '' ? $name : $email, $email, $ledger);
         }
         b420_ensure_code($ledger, $code, [
             'owner_email' => $email,
@@ -533,15 +612,7 @@ function b420_auth_attach_rewards(string $email, string $name): ?array {
                 return null;
             }
             foreach (['pending', 'available', 'redeemed', 'referred_orders'] as $field) {
-                $next = (float) ($ledger['codes'][$existingCode][$field] ?? 0);
-                $prev = (float) ($row[$field] ?? 0);
-                if ($existingCode === $code) {
-                    if ($next < $prev) {
-                        return null;
-                    }
-                    continue;
-                }
-                if ($next !== $prev) {
+                if ((float) ($ledger['codes'][$existingCode][$field] ?? 0) < (float) ($row[$field] ?? 0)) {
                     return null;
                 }
             }
@@ -559,7 +630,7 @@ function b420_auth_insert_account(array &$state, string $email, string $password
     if (!empty($state['accounts']['__unreadable'])) {
         return null;
     }
-    $rewards = b420_auth_attach_rewards($email, $name !== '' ? $name : $email);
+    $rewards = b420_auth_provision_isolated($name !== '' ? $name : $email, $email);
     if ($rewards === null) {
         return null;
     }
@@ -580,6 +651,7 @@ function b420_auth_insert_account(array &$state, string $email, string $password
         'name' => $name,
         'loyalty_id' => $rewards['loyalty_id'],
         'referral_code' => $rewards['referral_code'],
+        'email_verified' => false,
         'created_at' => gmdate('c', $now),
         'updated_at' => gmdate('c', $now),
     ];
@@ -596,8 +668,73 @@ function b420_auth_apply_account_to_order(array &$order, array $account): void {
     $order['account_id'] = (string) ($account['id'] ?? '');
     $order['loyalty_id'] = (string) ($account['loyalty_id'] ?? '');
     $order['own_referral_code'] = (string) ($account['referral_code'] ?? '');
-    $order['loyalty_email'] = b420_normalize_email((string) ($account['email'] ?? ''));
     unset($order['password'], $order['account_password'], $order['password_hash'], $order['csrf']);
+    if (b420_auth_is_verified($account)) {
+        $order['loyalty_email'] = b420_normalize_email((string) ($account['email'] ?? ''));
+        unset($order['loyalty_bind_id']);
+    } else {
+        $order['loyalty_email'] = '';
+        $order['loyalty_bind_id'] = true;
+    }
+}
+
+function b420_auth_token_purpose(array $row): string {
+    return (string) ($row['purpose'] ?? 'reset') === 'verify' ? 'verify' : 'reset';
+}
+
+function b420_auth_push_token(array &$state, string $accountId, string $purpose, int $ttl, int $now): string {
+    $token = bin2hex(random_bytes(32));
+    if (!isset($state['resets']['tokens']) || !is_array($state['resets']['tokens'])) {
+        $state['resets']['tokens'] = [];
+    }
+    $state['resets']['tokens'][] = [
+        'hash' => b420_auth_token_hash($token),
+        'account_id' => $accountId,
+        'purpose' => $purpose,
+        'expires_at' => $now + $ttl,
+        'used_at' => null,
+        'created_at' => gmdate('c', $now),
+    ];
+    $state['resets']['version'] = 1;
+    return $token;
+}
+
+function b420_auth_find_token(array $state, string $token, string $purpose): ?array {
+    $want = b420_auth_token_hash($token);
+    foreach ($state['resets']['tokens'] ?? [] as $row) {
+        if (!is_array($row) || b420_auth_token_purpose($row) !== $purpose) {
+            continue;
+        }
+        $stored = (string) ($row['hash'] ?? '');
+        if ($stored === '' || !hash_equals($stored, $want)) {
+            continue;
+        }
+        return $row;
+    }
+    return null;
+}
+
+function b420_auth_mark_verified(array &$state, string $accountId, int $now): bool {
+    foreach ($state['accounts']['accounts'] as &$row) {
+        if (!is_array($row) || (string) ($row['id'] ?? '') !== $accountId) {
+            continue;
+        }
+        if (b420_auth_is_verified($row)) {
+            return true;
+        }
+        $claimed = b420_auth_claim_email_rewards($row);
+        if ($claimed === null) {
+            return false;
+        }
+        $row['loyalty_id'] = $claimed['loyalty_id'];
+        $row['referral_code'] = $claimed['referral_code'];
+        $row['email_verified'] = true;
+        $row['email_verified_at'] = gmdate('c', $now);
+        $row['updated_at'] = gmdate('c', $now);
+        return true;
+    }
+    unset($row);
+    return false;
 }
 
 /** @return array<int,array<string,mixed>> */
@@ -625,7 +762,8 @@ function b420_auth_public_account(array $account): array {
         try {
             if (b420_ledger_file_ok()) {
                 $ledger = b420_read_ledger();
-                $idx = b420_find_loyalty($ledger, $loyaltyId, $email);
+                $verified = b420_auth_is_verified($account);
+                $idx = b420_find_loyalty($ledger, $loyaltyId, $verified ? $email : '');
                 if ($idx !== null && is_array($ledger['loyalty'][$idx])) {
                     $row = b420_loyalty_enrich($ledger['loyalty'][$idx]);
                     $spend = (float) ($row['lifetime_spend'] ?? 0);
@@ -652,7 +790,8 @@ function b420_auth_public_account(array $account): array {
         $orderAccount = (string) ($order['account_id'] ?? '');
         $orderEmail = b420_normalize_email((string) ($order['email'] ?? ''));
         $loyaltyEmail = b420_normalize_email((string) ($order['loyalty_email'] ?? ''));
-        $match = ($accountId !== '' && $orderAccount === $accountId) || $orderEmail === $email || ($loyaltyEmail !== '' && $loyaltyEmail === $email);
+        $emailMatch = b420_auth_is_verified($account) && ($orderEmail === $email || ($loyaltyEmail !== '' && $loyaltyEmail === $email));
+        $match = ($accountId !== '' && $orderAccount === $accountId) || $emailMatch;
         if (!$match) {
             continue;
         }
@@ -691,6 +830,7 @@ function b420_auth_public_account(array $account): array {
         'referral_pending' => $pending,
         'referral_available' => $available,
         'loyalty_id' => $loyaltyId,
+        'email_verified' => b420_auth_is_verified($account),
         'orders' => array_slice($orders, 0, 50),
         'shipping_fee' => B420_SHIP_FEE,
         'free_shipping_over' => B420_FREE_SHIP_OVER,
@@ -724,6 +864,24 @@ function b420_auth_reset_message(string $email, string $token): array {
     return [
         'to' => $email,
         'subject' => 'Reset your Belgium420 password',
+        'body' => $body,
+        'headers' => b420_auth_message_headers(),
+    ];
+}
+
+/** @return array{to:string,subject:string,body:string,headers:array<int,string>} */
+function b420_auth_verify_message(string $email, string $token): array {
+    $url = 'https://belgium420.com/account/?verify=' . rawurlencode($token);
+    $body = "Hi,\n\n"
+        . "Confirm this email for your Belgium420 account. The link works once and expires in 24 hours.\n\n"
+        . $url . "\n\n"
+        . "Until you confirm, this account cannot see past orders, points, or referral credit for this email.\n\n"
+        . "If you didn't create an account, you can ignore this email.\n\n"
+        . 'Need help? Email ' . B420_AUTH_SUPPORT . "\n\n"
+        . "— Belgium420\n";
+    return [
+        'to' => $email,
+        'subject' => 'Confirm your Belgium420 email',
         'body' => $body,
         'headers' => b420_auth_message_headers(),
     ];
@@ -852,10 +1010,12 @@ function b420_auth_signup(array $input, array $opts = []): array {
         if ($account === null) {
             return b420_auth_result(500, ['ok' => false, 'error' => 'Could not create your account. Try again.'], null, ['write' => ['rates']]);
         }
+        $token = b420_auth_push_token($state, (string) $account['id'], 'verify', B420_AUTH_VERIFY_TTL, $now);
         $newSession = b420_auth_rotate_session($state, $session, (string) $account['id'], $now);
         $body['csrf'] = (string) $newSession['csrf'];
         return b420_auth_result(200, $body, b420_auth_cookie_header((string) $newSession['id'], B420_AUTH_SESSION_TTL), [
-            'write' => ['accounts', 'sessions', 'rates'],
+            'write' => ['accounts', 'sessions', 'rates', 'resets'],
+            'mail' => b420_auth_verify_message($email, $token),
         ]);
     }, $opts);
 }
@@ -951,18 +1111,7 @@ function b420_auth_forgot(array $input, array $opts = []): array {
         if (b420_auth_valid_email($emailRaw)) {
             $account = b420_auth_find_account($state, $email);
             if ($account !== null) {
-                $token = bin2hex(random_bytes(32));
-                if (!isset($state['resets']['tokens']) || !is_array($state['resets']['tokens'])) {
-                    $state['resets']['tokens'] = [];
-                }
-                $state['resets']['tokens'][] = [
-                    'hash' => b420_auth_token_hash($token),
-                    'account_id' => (string) $account['id'],
-                    'expires_at' => $now + B420_AUTH_RESET_TTL,
-                    'used_at' => null,
-                    'created_at' => gmdate('c', $now),
-                ];
-                $state['resets']['version'] = 1;
+                $token = b420_auth_push_token($state, (string) $account['id'], 'reset', B420_AUTH_RESET_TTL, $now);
                 $mail = b420_auth_reset_message($email, $token);
             } else {
                 hash('sha256', bin2hex(random_bytes(16)));
@@ -995,19 +1144,7 @@ function b420_auth_reset(array $input, array $opts = []): array {
         if (b420_auth_rate_tripped($state, 'reset-confirm:ip:' . $ip, 8, 900, $now)) {
             return b420_auth_result(429, ['ok' => false, 'error' => 'Too many attempts. Try again later.']);
         }
-        $want = b420_auth_token_hash($token);
-        $found = null;
-        foreach ($state['resets']['tokens'] ?? [] as $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-            $stored = (string) ($row['hash'] ?? '');
-            if ($stored === '' || !hash_equals($stored, $want)) {
-                continue;
-            }
-            $found = $row;
-            break;
-        }
+        $found = b420_auth_find_token($state, $token, 'reset');
         $invalid = $found === null || !empty($found['used_at']) || (int) ($found['expires_at'] ?? 0) < $now;
         if ($invalid) {
             b420_auth_rate_hit($state, 'reset-confirm:ip:' . $ip, $now);
@@ -1035,6 +1172,9 @@ function b420_auth_reset(array $input, array $opts = []): array {
         unset($row);
         if (!$updated || !b420_auth_accounts_preserved($state, $before)) {
             return b420_auth_result(400, ['ok' => false, 'error' => 'This reset link is invalid or expired.']);
+        }
+        if (!b420_auth_mark_verified($state, $accountId, $now)) {
+            return b420_auth_result(500, ['ok' => false, 'error' => 'Could not save. Try again.']);
         }
         foreach ($state['resets']['tokens'] as &$tok) {
             if (!is_array($tok) || (string) ($tok['account_id'] ?? '') !== $accountId) {
@@ -1111,12 +1251,89 @@ function b420_auth_prepare_checkout(array &$order, array $input, array $opts = [
         if ($account === null) {
             return b420_auth_halt(500, ['ok' => false, 'error' => 'Could not create your account. Try again or check out as a guest.']);
         }
+        $token = b420_auth_push_token($state, (string) $account['id'], 'verify', B420_AUTH_VERIFY_TTL, $now);
         b420_auth_apply_account_to_order($order, $account);
         $newSession = b420_auth_rotate_session($state, $session, (string) $account['id'], $now);
         return b420_auth_result(200, ['ok' => true], b420_auth_cookie_header((string) $newSession['id'], B420_AUTH_SESSION_TTL), [
-            'write' => ['accounts', 'sessions', 'rates'],
+            'write' => ['accounts', 'sessions', 'rates', 'resets'],
+            'mail' => b420_auth_verify_message($email, $token),
         ]);
     }, $opts);
     unset($order['password'], $order['account_password'], $order['password_hash'], $order['csrf']);
     return $result;
+}
+
+function b420_auth_verify(array $input, array $opts = []): array {
+    $now = (int) ($opts['now'] ?? time());
+    $ip = b420_auth_clean_ip((string) ($input['ip'] ?? ''));
+    $token = strtolower(trim((string) ($input['token'] ?? '')));
+    if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
+        return b420_auth_result(400, ['ok' => false, 'error' => 'This verification link is invalid or expired.']);
+    }
+    return b420_auth_with_lock(static function (array &$state) use ($input, $token, $ip, $now): array {
+        $session = b420_auth_find_session($state, (string) ($input['sid'] ?? ''), $now);
+        if (!b420_auth_csrf_ok($session, (string) ($input['csrf'] ?? ''))) {
+            return b420_auth_result(403, ['ok' => false, 'error' => 'Refresh the page and try again.']);
+        }
+        if (b420_auth_rate_tripped($state, 'verify:ip:' . $ip, 8, 900, $now)) {
+            return b420_auth_result(429, ['ok' => false, 'error' => 'Too many attempts. Try again later.']);
+        }
+        $found = b420_auth_find_token($state, $token, 'verify');
+        $invalid = $found === null || !empty($found['used_at']) || (int) ($found['expires_at'] ?? 0) < $now;
+        if ($invalid) {
+            b420_auth_rate_hit($state, 'verify:ip:' . $ip, $now);
+            return b420_auth_result(400, ['ok' => false, 'error' => 'This verification link is invalid or expired.'], null, ['write' => ['rates']]);
+        }
+        $accountId = (string) ($found['account_id'] ?? '');
+        $before = b420_auth_account_ids($state);
+        if (!b420_auth_mark_verified($state, $accountId, $now) || !b420_auth_accounts_preserved($state, $before)) {
+            return b420_auth_result(500, ['ok' => false, 'error' => 'Could not save. Try again.']);
+        }
+        foreach ($state['resets']['tokens'] as &$tok) {
+            if (!is_array($tok) || (string) ($tok['account_id'] ?? '') !== $accountId) {
+                continue;
+            }
+            if (b420_auth_token_purpose($tok) === 'verify' && empty($tok['used_at'])) {
+                $tok['used_at'] = gmdate('c', $now);
+            }
+        }
+        unset($tok);
+        $newSession = b420_auth_rotate_session($state, $session, $accountId, $now);
+        return b420_auth_result(200, [
+            'ok' => true,
+            'csrf' => (string) $newSession['csrf'],
+        ], b420_auth_cookie_header((string) $newSession['id'], B420_AUTH_SESSION_TTL), [
+            'write' => ['accounts', 'resets', 'sessions'],
+        ]);
+    }, $opts);
+}
+
+function b420_auth_resend(array $input, array $opts = []): array {
+    $now = (int) ($opts['now'] ?? time());
+    $ip = b420_auth_clean_ip((string) ($input['ip'] ?? ''));
+    return b420_auth_with_lock(static function (array &$state) use ($input, $ip, $now): array {
+        $session = b420_auth_find_session($state, (string) ($input['sid'] ?? ''), $now);
+        if (!b420_auth_csrf_ok($session, (string) ($input['csrf'] ?? ''))) {
+            return b420_auth_result(403, ['ok' => false, 'error' => 'Refresh the page and try again.']);
+        }
+        $body = [
+            'ok' => true,
+            'message' => 'If this account still needs verification, we sent another link.',
+            'csrf' => (string) ($session['csrf'] ?? ''),
+        ];
+        if (b420_auth_rate_tripped($state, 'verify-resend:ip:' . $ip, 5, 3600, $now)) {
+            return b420_auth_result(429, ['ok' => false, 'error' => 'Too many attempts. Try again later.']);
+        }
+        b420_auth_rate_hit($state, 'verify-resend:ip:' . $ip, $now);
+        $accountId = (string) ($session['account_id'] ?? '');
+        $account = $accountId !== '' ? b420_auth_find_account_by_id($state, $accountId) : null;
+        if ($account === null || b420_auth_is_verified($account)) {
+            return b420_auth_result(200, $body, null, ['write' => ['rates']]);
+        }
+        $token = b420_auth_push_token($state, $accountId, 'verify', B420_AUTH_VERIFY_TTL, $now);
+        return b420_auth_result(200, $body, null, [
+            'write' => ['rates', 'resets'],
+            'mail' => b420_auth_verify_message((string) $account['email'], $token),
+        ]);
+    }, $opts);
 }

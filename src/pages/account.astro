@@ -157,6 +157,7 @@ const year = new Date().getFullYear();
           <label><span>Name</span><input name="name" autocomplete="name" maxlength="80" /></label>
           <label><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
           <label><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
+          <p class="muted" style="margin:-0.2rem 0 0.9rem">We'll email a confirmation link. Past orders and points stay locked until you use it.</p>
           <button class="btn" type="submit">Create account</button>
         </form>
         <form class="card" id="loginForm">
@@ -173,6 +174,11 @@ const year = new Date().getFullYear();
         <label><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
         <button class="btn" type="submit">Send reset link</button>
       </form>
+      <form class="card" id="verifyForm" hidden style="margin-top:1.25rem">
+        <h2>Confirm email</h2>
+        <p class="muted" style="margin-bottom:0.8rem">This link works once. Confirming adds past orders, points, and referral credit for this email.</p>
+        <button class="btn" type="submit">Confirm email</button>
+      </form>
       <form class="card" id="resetForm" hidden style="margin-top:1.25rem">
         <h2>Choose a new password</h2>
         <label><span>New password</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
@@ -181,6 +187,7 @@ const year = new Date().getFullYear();
     </div>
 
     <div id="dashboard" class="dash" hidden>
+      <p class="msg" id="verifyBanner" hidden>This email is not confirmed yet. Past orders, points, and referral credit stay locked until you use the link we emailed. <button type="button" class="text-btn" id="resendBtn">Send the link again</button></p>
       <div class="dash-top">
         <section class="card" aria-labelledby="pointsHeading">
           <h2 id="pointsHeading">Points balance</h2>
@@ -217,8 +224,12 @@ const year = new Date().getFullYear();
     const dashboard = document.getElementById("dashboard");
     const forgotForm = document.getElementById("forgotForm");
     const resetForm = document.getElementById("resetForm");
+    const verifyForm = document.getElementById("verifyForm");
+    const verifyBanner = document.getElementById("verifyBanner");
     let csrf = "";
-    const resetToken = new URLSearchParams(location.search).get("reset") || "";
+    const params = new URLSearchParams(location.search);
+    const resetToken = params.get("reset") || "";
+    const verifyToken = params.get("verify") || "";
 
     function showMsg(text, isError) {
       if (!msg) return;
@@ -254,6 +265,7 @@ const year = new Date().getFullYear();
       const lead = document.getElementById("accountLead");
       if (!signedIn || !account) {
         if (lead) lead.textContent = "Create an account to keep your points, referral link, and order history. Guest checkout still works.";
+        if (verifyBanner) verifyBanner.hidden = true;
         return;
       }
       const points = Number(account.points) || 0;
@@ -262,6 +274,7 @@ const year = new Date().getFullYear();
       if (pointsEl) pointsEl.textContent = String(points);
       if (pointsNote) pointsNote.textContent = `${points}% off your next order`;
       if (lead) lead.textContent = `Signed in as ${account.email}.`;
+      if (verifyBanner) verifyBanner.hidden = account.email_verified !== false;
       const detail = document.getElementById("pointsDetail");
       if (detail) {
         const next = account.next_milestone && account.next_milestone.label ? account.next_milestone.label : "";
@@ -357,6 +370,27 @@ const year = new Date().getFullYear();
       showMsg(result.data.message || "If an account exists for that email, we sent reset instructions.", false);
     });
 
+    document.getElementById("verifyForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const result = await api("verify", { token: verifyToken });
+      if (!result.ok) {
+        showMsg(result.data.error || "This verification link is invalid or expired.", true);
+        return;
+      }
+      history.replaceState({}, "", "/account/");
+      await refresh();
+      showMsg("Email confirmed. Past orders and points for this address are on the account.", false);
+    });
+
+    document.getElementById("resendBtn")?.addEventListener("click", async () => {
+      const result = await api("resend", {});
+      if (!result.ok) {
+        showMsg(result.data.error || "Could not send another link.", true);
+        return;
+      }
+      showMsg(result.data.message || "If this account still needs verification, we sent another link.", false);
+    });
+
     document.getElementById("resetForm")?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const fd = new FormData(event.currentTarget);
@@ -405,6 +439,10 @@ const year = new Date().getFullYear();
 
     if (resetToken && resetForm) {
       resetForm.hidden = false;
+      if (forgotForm) forgotForm.hidden = true;
+    }
+    if (verifyToken && verifyForm) {
+      verifyForm.hidden = false;
       if (forgotForm) forgotForm.hidden = true;
     }
 

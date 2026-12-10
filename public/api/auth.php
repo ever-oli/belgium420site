@@ -91,6 +91,10 @@ function b420_auth_http(): void {
         b420_auth_emit_result(b420_auth_forgot($input));
     } elseif ($action === 'reset') {
         b420_auth_emit_result(b420_auth_reset($input));
+    } elseif ($action === 'verify') {
+        b420_auth_emit_result(b420_auth_verify($input));
+    } elseif ($action === 'resend') {
+        b420_auth_emit_result(b420_auth_resend($input));
     }
     b420_auth_emit(400, ['ok' => false, 'error' => 'Unknown action.']);
 }

@@ -422,7 +422,7 @@ const year = new Date().getFullYear();
 
         <fieldset id="checkoutAccount">
           <legend>Account (optional)</legend>
-          <p class="form-help" id="checkoutAccountStatus">Checking out as a guest. Create an account to keep your points, referral code, and orders.</p>
+          <p class="form-help" id="checkoutAccountStatus">Checking out as a guest. Create an account to keep your points, referral code, and orders. We'll email a confirmation link before past orders and points for this address are added.</p>
           <label class="checkbox-row" id="createAccountRow">
             <input type="checkbox" name="create_account" id="createAccount" value="1" />
             <span>Create an account with this email</span>
@@ -595,6 +595,7 @@ const year = new Date().getFullYear();
       loyalty_id?: string;
       referral_code?: string;
       lifetime_spend?: number;
+      email_verified?: boolean;
     } | null = null;
 
     const createAccountBox = document.getElementById("createAccount") as HTMLInputElement | null;
@@ -757,7 +758,11 @@ const year = new Date().getFullYear();
         if (accountPasswordLabel) accountPasswordLabel.hidden = true;
         lifetimeSpend = Number(authAccount.lifetime_spend) || 0;
         setLifetimeSpend(lifetimeSpend);
-        if (status) status.textContent = `Signed in as ${authAccount.email}. This order adds to your points.`;
+        if (status) {
+          status.textContent = authAccount.email_verified === false
+            ? `Signed in as ${authAccount.email}. Confirm that email before past orders and points are added. This order still stays on the account.`
+            : `Signed in as ${authAccount.email}. This order adds to your points.`;
+        }
         if (emailInput && !emailInput.value) emailInput.value = authAccount.email;
         if (nameInput && !nameInput.value && authAccount.name) nameInput.value = authAccount.name;
         if (creditInput && !creditInput.value && authAccount.referral_code) creditInput.placeholder = authAccount.referral_code;

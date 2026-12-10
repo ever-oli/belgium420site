@@ -420,8 +420,11 @@ function b420_on_order_created_unlocked(array &$order): void {
 
     $loyaltyId = trim((string)($order['loyalty_id'] ?? ''));
     $buyerEmail = b420_normalize_email((string)($order['email'] ?? ''));
+    $bindIdOnly = !empty($order['loyalty_bind_id']);
     $loyaltyEmail = b420_normalize_email((string)($order['loyalty_email'] ?? ''));
-    if ($loyaltyEmail === '') {
+    if ($bindIdOnly) {
+        $loyaltyEmail = '';
+    } elseif ($loyaltyEmail === '') {
         $loyaltyEmail = $buyerEmail;
     }
     $email = $buyerEmail;
@@ -429,7 +432,7 @@ function b420_on_order_created_unlocked(array &$order): void {
     $refCode = b420_normalize_code((string)($order['referral_code'] ?? $order['referralCode'] ?? ''));
     $creditCode = b420_normalize_code((string)($order['referral_credit_code'] ?? ''));
 
-    $idx = b420_find_loyalty($ledger, $loyaltyId, $loyaltyEmail);
+    $idx = b420_find_loyalty($ledger, $loyaltyId, $bindIdOnly ? '' : $loyaltyEmail);
     $priorSpend = 0.0;
     if ($idx !== null) {
         $priorSpend = b420_round_money((float)($ledger['loyalty'][$idx]['lifetime_spend'] ?? 0));
