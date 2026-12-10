@@ -35,7 +35,7 @@ const ogSvg = `<?xml version="1.0" encoding="UTF-8"?>
   <rect x="240" y="90" width="68" height="450" fill="#E31C23"/>
   <text x="360" y="290" font-family="Anton" font-size="128" fill="#F5F1E8">BELGIUM</text>
   <text x="360" y="430" font-family="Anton" font-size="128" fill="#F5C400">420</text>
-  <text x="366" y="500" font-family="Space Grotesk" font-size="28" letter-spacing="8" fill="#9A968C">LAB-BACKED HEMP</text>
+  <text x="366" y="500" font-family="Space Grotesk" font-size="28" letter-spacing="8" fill="#9A968C">PREMIUM HEMP</text>
 </svg>`;
 
 const og = new Resvg(ogSvg, {
