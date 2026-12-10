@@ -165,7 +165,8 @@ $out['reset_mail'] = [
 ];
 $reset = b420_auth_reset(['sid' => $sid2, 'csrf' => $csrf2, 'ip' => '203.0.113.22', 'token' => $token, 'password' => 'newpassword1'], $opts);
 preg_match('/b420_sid=([a-f0-9]{64})/', $reset['set_cookie'] ?? '', $rm);
-$me2 = b420_auth_session($rm[1] ?? '', $opts);
+$ada = $rm[1] ?? '';
+$me2 = b420_auth_session($ada, $opts);
 $reuse = b420_auth_reset(['sid' => $rm[1] ?? $sid2, 'csrf' => $me2['body']['csrf'] ?? $csrf2, 'ip' => '203.0.113.22', 'token' => $token, 'password' => 'newpassword9'], $opts);
 $out['reset'] = ['status' => $reset['status'], 'reuse' => $reuse['body']['error'] ?? ''];
 $lateOpts = ['now' => 1735689600, 'mailer' => $opts['mailer']];
@@ -433,6 +434,61 @@ describe('customer accounts', () => {
       assert.equal(referrals.loyalty.find((row) => row.loyalty_id === 'B420-L-KEEP').lifetime_spend, 250);
     } finally {
       child.kill();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('a password reset signs out every existing session', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'b420-sessions-'));
+    const script = `
+require ${JSON.stringify(LIB)};
+$opts = ['now' => 1735689600, 'mailer' => function () {}];
+$boot = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot['set_cookie'], $m);
+$up = b420_auth_signup([
+  'sid' => $m[1], 'csrf' => $boot['body']['csrf'], 'ip' => '203.0.113.8',
+  'email' => 'ada@example.com', 'password' => 'correcthorsebattery', 'name' => 'Ada',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $up['set_cookie'] ?? '', $first);
+$other = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $other['set_cookie'], $om);
+$login = b420_auth_login([
+  'sid' => $om[1], 'csrf' => $other['body']['csrf'], 'ip' => '203.0.113.9',
+  'email' => 'ada@example.com', 'password' => 'correcthorsebattery',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $login['set_cookie'] ?? '', $second);
+$forgotBoot = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $forgotBoot['set_cookie'], $fm);
+$mails = [];
+$forgot = b420_auth_forgot([
+  'sid' => $fm[1], 'csrf' => $forgotBoot['body']['csrf'], 'ip' => '203.0.113.10',
+  'email' => 'ada@example.com',
+], ['now' => 1735689600, 'mailer' => function ($mail) use (&$mails) { $mails[] = $mail; }]);
+preg_match('/reset=([a-f0-9]{64})/', (string)($mails[0]['body'] ?? ''), $tm);
+$reset = b420_auth_reset([
+  'sid' => $fm[1], 'csrf' => $forgot['body']['csrf'], 'ip' => '203.0.113.10',
+  'token' => $tm[1] ?? '', 'password' => 'newpassword1',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $reset['set_cookie'] ?? '', $nm);
+$oldA = b420_auth_session($first[1], $opts)['body']['account'];
+$oldB = b420_auth_session($second[1], $opts)['body']['account'];
+$fresh = b420_auth_session($nm[1] ?? '', $opts)['body']['account'];
+echo json_encode([
+  'reset' => $reset['status'],
+  'old_a' => $oldA === null,
+  'old_b' => $oldB === null,
+  'fresh' => $fresh['email'] ?? '',
+  'distinct' => count(array_unique([$first[1], $second[1], $nm[1] ?? ''])) === 3,
+]);
+`;
+    try {
+      const out = JSON.parse(php(script, dir));
+      assert.equal(out.reset, 200);
+      assert.equal(out.old_a, true);
+      assert.equal(out.old_b, true);
+      assert.equal(out.fresh, 'ada@example.com');
+      assert.equal(out.distinct, true);
+    } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });

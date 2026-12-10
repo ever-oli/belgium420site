@@ -396,6 +396,33 @@ function b420_auth_rotate_session(array &$state, ?array $old, string $accountId,
     return $session;
 }
 
+function b420_auth_replace_account_sessions(array &$state, string $accountId, int $now): array {
+    $kept = [];
+    foreach ($state['sessions']['sessions'] ?? [] as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        if ($accountId !== '' && (string) ($row['account_id'] ?? '') === $accountId) {
+            continue;
+        }
+        if ((int) ($row['expires_at'] ?? 0) < $now) {
+            continue;
+        }
+        $kept[] = $row;
+    }
+    $session = [
+        'id' => bin2hex(random_bytes(32)),
+        'account_id' => $accountId,
+        'csrf' => bin2hex(random_bytes(32)),
+        'created_at' => $now,
+        'expires_at' => $now + B420_AUTH_SESSION_TTL,
+    ];
+    $kept[] = $session;
+    $state['sessions']['sessions'] = $kept;
+    $state['sessions']['version'] = 1;
+    return $session;
+}
+
 function b420_auth_touch_session(array &$state, array $session, int $now): array {
     $id = (string) ($session['id'] ?? '');
     foreach ($state['sessions']['sessions'] as &$row) {
@@ -1185,7 +1212,7 @@ function b420_auth_reset(array $input, array $opts = []): array {
             }
         }
         unset($tok);
-        $newSession = b420_auth_rotate_session($state, $session, $accountId, $now);
+        $newSession = b420_auth_replace_account_sessions($state, $accountId, $now);
         return b420_auth_result(200, [
             'ok' => true,
             'csrf' => (string) $newSession['csrf'],
