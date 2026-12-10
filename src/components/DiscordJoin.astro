@@ -1,0 +1,348 @@
+---
+---
+
+<dialog class="discord-join-dialog" data-discord-dialog aria-labelledby="discordJoinTitle">
+  <form class="discord-join-form" data-discord-form novalidate>
+    <div class="discord-join-head">
+      <h2 id="discordJoinTitle">Join our <span>Discord</span></h2>
+      <button type="button" class="discord-join-close" data-discord-close>Close</button>
+    </div>
+    <div data-discord-fields>
+      <p class="discord-join-lead">Leave at least one handle. We save it, then open the invite.</p>
+      <label>
+        <span>X @</span>
+        <input name="x" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="@handle" />
+      </label>
+      <label>
+        <span>Instagram @</span>
+        <input name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="@handle" />
+      </label>
+      <label>
+        <span>Discord @</span>
+        <input name="discord" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="@handle" />
+      </label>
+      <p class="discord-join-error" data-discord-error hidden></p>
+      <button type="submit" class="discord-join-submit" data-discord-submit>Continue</button>
+    </div>
+    <div class="discord-join-success" data-discord-success hidden>
+      <p>Saved. Your invite is ready.</p>
+      <a data-discord-invite target="_blank" rel="noopener noreferrer"></a>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { safeDiscordInvite, validateHandles } from '../lib/discord-handles.js';
+
+  const dialog = document.querySelector('[data-discord-dialog]');
+  if (dialog instanceof HTMLDialogElement && dialog.dataset.bound !== 'true') {
+    dialog.dataset.bound = 'true';
+    const form = dialog.querySelector('[data-discord-form]');
+    const fields = dialog.querySelector('[data-discord-fields]');
+    const success = dialog.querySelector('[data-discord-success]');
+    const error = dialog.querySelector('[data-discord-error]');
+    const invite = dialog.querySelector('[data-discord-invite]');
+    const submit = dialog.querySelector('[data-discord-submit]');
+    const first = dialog.querySelector('input[name="x"]');
+
+    const showError = (message) => {
+      if (!(error instanceof HTMLElement)) return;
+      error.textContent = message;
+      error.hidden = message === '';
+    };
+
+    const resetForm = () => {
+      if (form instanceof HTMLFormElement) form.reset();
+      showError('');
+      if (fields instanceof HTMLElement) fields.hidden = false;
+      if (success instanceof HTMLElement) success.hidden = true;
+      if (invite instanceof HTMLAnchorElement) {
+        invite.removeAttribute('href');
+        invite.textContent = '';
+      }
+      if (submit instanceof HTMLButtonElement) {
+        submit.disabled = false;
+        submit.textContent = 'Continue';
+      }
+    };
+
+    const closeNav = () => {
+      const toggle = document.getElementById('navToggle');
+      const links = document.getElementById('navLinks');
+      if (!toggle || !links || !links.classList.contains('is-open')) return;
+      toggle.classList.remove('is-open');
+      links.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open menu');
+      document.body.classList.remove('nav-open');
+    };
+
+    const openDialog = () => {
+      closeNav();
+      resetForm();
+      if (!dialog.open) dialog.showModal();
+      if (first instanceof HTMLElement) first.focus();
+    };
+
+    document.querySelectorAll('[data-discord-join]').forEach((button) => {
+      button.addEventListener('click', openDialog);
+    });
+
+    dialog.querySelector('[data-discord-close]')?.addEventListener('click', () => {
+      dialog.close();
+    });
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('close', resetForm);
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!(form instanceof HTMLFormElement) || !(submit instanceof HTMLButtonElement)) return;
+      const data = new FormData(form);
+      const parsed = validateHandles({
+        x: String(data.get('x') ?? ''),
+        instagram: String(data.get('instagram') ?? ''),
+        discord: String(data.get('discord') ?? ''),
+      });
+      if (!parsed.ok) {
+        showError(parsed.error);
+        return;
+      }
+      showError('');
+      submit.disabled = true;
+      submit.textContent = 'Saving…';
+      try {
+        const response = await fetch('/api/discord.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(parsed.fields),
+        });
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+        const link = safeDiscordInvite(payload && payload.invite);
+        if (!response.ok || !payload || payload.ok !== true || link === '') {
+          const message = payload && typeof payload.error === 'string' && payload.error
+            ? payload.error
+            : 'Could not save. Try again.';
+          showError(message);
+          submit.disabled = false;
+          submit.textContent = 'Continue';
+          return;
+        }
+        if (fields instanceof HTMLElement) fields.hidden = true;
+        if (success instanceof HTMLElement) success.hidden = false;
+        if (invite instanceof HTMLAnchorElement) {
+          invite.href = link;
+          invite.textContent = link;
+        }
+        window.open(link, '_blank', 'noopener,noreferrer');
+        if (invite instanceof HTMLElement) invite.focus();
+      } catch {
+        showError('Could not reach the server. Try again.');
+        submit.disabled = false;
+        submit.textContent = 'Continue';
+      }
+    });
+  }
+</script>
+
+<style>
+  .discord-join-dialog {
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 48%, transparent);
+    border-radius: 18px;
+    background:
+      radial-gradient(ellipse 90% 55% at 0% 0%, rgba(56, 189, 248, 0.2), transparent 58%),
+      #0b0d12;
+    color: var(--chalk, #f5f1e8);
+    box-shadow: 0 0 36px #38bdf840, 0 24px 70px rgba(0, 0, 0, 0.6);
+    width: min(26.5rem, calc(100vw - 1.5rem));
+    max-height: min(40rem, calc(100dvh - 1.5rem));
+    overflow: auto;
+  }
+  .discord-join-dialog::backdrop {
+    background: rgba(5, 5, 5, 0.72);
+  }
+  .discord-join-form {
+    padding: 1.15rem 1.15rem 1.2rem;
+    font-family: 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+  }
+  .discord-join-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .discord-join-form h2 {
+    margin: 0;
+    font-family: 'Anton', 'Anton Fallback', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 0.95;
+  }
+  .discord-join-form h2 span { color: var(--accent, #38bdf8); }
+  .discord-join-close {
+    flex: none;
+    border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 50%, transparent);
+    background: transparent;
+    color: var(--accent, #38bdf8);
+    border-radius: 999px;
+    padding: 0.4rem 0.75rem;
+    font: 700 0.68rem 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .discord-join-close:hover { color: #fff; border-color: var(--accent, #38bdf8); }
+  .discord-join-lead {
+    margin: 0.75rem 0 1rem;
+    color: var(--concrete, #9a968c);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .discord-join-form label { display: block; margin-bottom: 0.75rem; }
+  .discord-join-form label span {
+    display: block;
+    margin-bottom: 0.32rem;
+    color: var(--accent, #38bdf8);
+    font: 700 0.68rem 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .discord-join-form input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #2a2c33;
+    border-radius: 10px;
+    background: #08090c;
+    color: var(--chalk, #f5f1e8);
+    padding: 0.72rem 0.8rem;
+    font: 500 0.95rem 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+  }
+  .discord-join-form input:focus {
+    outline: 2px solid var(--accent, #38bdf8);
+    outline-offset: 1px;
+    border-color: var(--accent, #38bdf8);
+  }
+  .discord-join-error {
+    margin: 0 0 0.75rem;
+    color: var(--belgian-red, #e31c23);
+    font-size: 0.86rem;
+  }
+  .discord-join-error:not([hidden]) { display: block; }
+  .discord-join-submit {
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent, #38bdf8);
+    color: var(--accent-ink, #0b1727);
+    font: 800 0.95rem 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 0 28px #38bdf866;
+  }
+  .discord-join-submit:hover:not(:disabled) {
+    background: var(--accent-hover, #1d4ed8);
+    color: #fff;
+  }
+  .discord-join-submit:disabled { opacity: 0.7; cursor: wait; }
+  .discord-join-success:not([hidden]) { display: grid; gap: 0.8rem; }
+  .discord-join-success p { margin: 0; color: var(--chalk, #f5f1e8); }
+  .discord-join-success a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+    background: var(--accent, #38bdf8);
+    color: var(--accent-ink, #0b1727);
+    font-weight: 800;
+    text-decoration: none;
+    text-align: center;
+    overflow-wrap: anywhere;
+    box-shadow: 0 0 28px #38bdf866;
+  }
+  .discord-join-success a:hover { background: var(--accent-hover, #1d4ed8); color: #fff; }
+
+  :global(.discord-join-trigger) {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    color: var(--accent, #38bdf8);
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  :global(.discord-join-trigger:hover) { color: var(--cyan, #3de7ff); }
+  :global(.nav-links) :global(.discord-join-trigger) {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+  :global(.footer-links) :global(.discord-join-trigger) {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-family: inherit;
+  }
+  :global(header nav) :global(.discord-join-trigger),
+  :global(footer) :global(.discord-join-trigger) {
+    font: 700 0.78rem 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0.04em;
+  }
+  :global(.footer-links) :global(.discord-join-trigger) {
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  :global(.checkout-nav) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  :global(.checkout-footer) :global(.discord-join-trigger) {
+    display: inline-block;
+    margin-top: 0.85rem;
+  }
+
+  @media (min-width: 901px) {
+    :global(.nav-links) :global(.discord-join-trigger) { letter-spacing: 0.04em; }
+  }
+  @media (max-width: 1100px) {
+    :global(.nav-links) :global(.discord-join-trigger) {
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+    }
+  }
+  @media (max-width: 900px) {
+    :global(.nav-links) :global(.discord-join-trigger) {
+      display: block;
+      width: 100%;
+      padding: 1.1rem 0.25rem;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-align: left;
+      white-space: normal;
+    }
+  }
+</style>
