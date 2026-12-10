@@ -373,7 +373,7 @@ const year = new Date().getFullYear();
 
     document.getElementById("verifyForm")?.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const fd = new FormData(event.currentTarget as HTMLFormElement);
+      const fd = new FormData(event.currentTarget);
       const result = await api("verify", { token: verifyToken, password: String(fd.get("password") || "") });
       if (!result.ok) {
         showMsg(result.data.error || "This verification link is invalid or expired.", true);
