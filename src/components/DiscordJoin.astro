@@ -333,16 +333,45 @@
       letter-spacing: 0.04em;
     }
   }
+  :global(.hero-discord) {
+    display: none;
+  }
+
   @media (max-width: 900px) {
     :global(.nav-links) :global(.discord-join-trigger) {
       display: block;
       width: 100%;
-      padding: 1.1rem 0.25rem;
+      box-sizing: border-box;
+      margin: 0.85rem 0 0.2rem;
+      padding: 0.95rem 1rem;
+      border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 55%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent, #38bdf8) 16%, transparent);
+      color: var(--accent, #38bdf8);
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.08em;
-      text-align: left;
+      text-align: center;
       white-space: normal;
+    }
+    :global(.hero-cta) :global(.hero-discord) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 0 100%;
+      box-sizing: border-box;
+      min-height: 50px;
+      margin-top: 0.15rem;
+      padding: 0.85rem 1.35rem;
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent, #38bdf8);
+      color: var(--accent-ink, #0b1727);
+      font: 800 0.85rem 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 0 28px #38bdf866;
+      white-space: nowrap;
     }
   }
 </style>

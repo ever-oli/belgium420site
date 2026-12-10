@@ -356,6 +356,12 @@ describe('discord join is absent from the static site', () => {
     }
     assert.match(index, /<ul class="nav-links"[\s\S]*data-discord-join[\s\S]*<\/ul>/);
     assert.match(index, /<ul class="footer-links"[\s\S]*data-discord-join[\s\S]*<\/ul>/);
+    assert.match(index, /<div class="hero-cta">[\s\S]*class="hero-discord discord-join-trigger" data-discord-join>Join our Discord<\/button>/);
+    const dialog = readFileSync(path.join(ROOT, 'src/components/DiscordJoin.astro'), 'utf8');
+    assert.match(dialog, /:global\(\.hero-discord\)\s*\{\s*display:\s*none;\s*\}/);
+    assert.match(dialog, /@media \(max-width:\s*900px\)\s*\{[\s\S]*:global\(\.hero-cta\)\s+:global\(\.hero-discord\)\s*\{[\s\S]*display:\s*inline-flex;/);
+    assert.equal(dialog.includes(INVITE), false);
+    assert.equal(dialog.includes('vwsDcH8ET'), false);
     assert.match(plain, /<nav aria-label="Policies">[\s\S]*data-discord-join[\s\S]*<\/nav>/);
     assert.match(plain, /<footer>[\s\S]*data-discord-join[\s\S]*<\/footer>/);
     assert.match(checkout, /class="checkout-nav"[\s\S]*data-discord-join[\s\S]*<\/nav>/);
