@@ -1,5 +1,6 @@
 ---
 
+import DiscordJoin from '../components/DiscordJoin.astro';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js';
 import '../styles/brand.css';
@@ -87,6 +88,11 @@ const year = new Date().getFullYear();
     }
 
     .checkout-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
       padding: 1.25rem 2rem;
       border-bottom: 1px solid var(--chalk-a8);
       background: var(--ink-a60);
@@ -382,6 +388,7 @@ const year = new Date().getFullYear();
   <header>
   <nav class="checkout-nav">
     <a href="/" class="checkout-nav-back">&larr; Back to shop</a>
+    <button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button>
   </nav>
   </header>
 
@@ -527,7 +534,9 @@ const year = new Date().getFullYear();
     <div>&copy; {year} Belgium420. All rights reserved.</div>
     <div class="checkout-fineprint" style="margin-top:0.5rem">Refer a friend — they shop, you get $25 credit when their order clears. Share belgium420.com/?ref=YOURCODE. Loyalty: 1% off per $100 spent (cap 25%). Ops reject self-referrals.</div>
     <p class="support-line checkout-help">Need help? Email <a href={supportMailto()}>{SUPPORT_EMAIL}</a></p>
+    <p><button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button></p>
   </footer>
+  <DiscordJoin />
 
   <script>
     import {

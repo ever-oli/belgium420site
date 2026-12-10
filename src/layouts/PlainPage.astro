@@ -1,4 +1,5 @@
 ---
+import DiscordJoin from '../components/DiscordJoin.astro';
 import '../styles/brand.css';
 import '../styles/fonts.css';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js';
@@ -61,6 +62,7 @@ const year = new Date().getFullYear();
       <a href="/refund">Refunds</a>
       <a href="/contact">Contact</a>
       <a href="/#shop">Shop</a>
+      <button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button>
     </nav>
   </header>
   <main>
@@ -68,7 +70,9 @@ const year = new Date().getFullYear();
   </main>
   <footer>
     <p class="support-line">Need help? Email <a href={supportMailto()}>{SUPPORT_EMAIL}</a></p>
+    <p><button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button></p>
     <div>© {year} Belgium420. Lab-Backed Hemp. Belgian Roots.</div>
   </footer>
+  <DiscordJoin />
 </body>
 </html>

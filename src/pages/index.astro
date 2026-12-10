@@ -1,4 +1,5 @@
 ---
+import DiscordJoin from '../components/DiscordJoin.astro';
 import { typeDefs, inferType, inferEffects } from '../lib/strain-types.js';
 import { FREE_SHIPPING_OVER, SHIPPING_FEE } from '../lib/rewards.js';
 import { SUPPORT_EMAIL, supportContactPoint, supportMailto } from '../lib/support.js';
@@ -4014,6 +4015,10 @@ const typeCounts = [
       .nav-links { right: 1.5rem; gap: .85rem; }
       .nav-links a { letter-spacing: .04em; }
     }
+    /* The Discord link widens the fixed link row. Keep the cart clear of Shop. */
+    @media (min-width: 1101px) {
+      nav { padding-right: 44rem; }
+    }
     #siteNav, header {
       background: rgba(6,6,7,.78);
       backdrop-filter: blur(16px);
@@ -4398,6 +4403,7 @@ const typeCounts = [
       <li><a href="#shipping">Shipping</a></li>
       <li><a href="#rewards">Rewards</a></li>
       <li><a href="#about">About</a></li>
+      <li><button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button></li>
       {AUTH_ENABLED && (
         <li><button type="button" class="nav-logout" id="logoutBtn" hidden>Log out</button></li>
       )}
@@ -5172,6 +5178,7 @@ const typeCounts = [
           <li><a href="/terms">Terms of Service</a></li>
           <li><a href="/refund">Refund Policy</a></li>
           <li><a href="/contact">Contact</a></li>
+          <li><button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button></li>
         </ul>
       </div>
     </div>
@@ -5401,8 +5408,8 @@ const typeCounts = [
           document.body.classList.toggle('nav-open', open);
           if (open && nav) nav.classList.add('is-solid');
         });
-        links.querySelectorAll('a').forEach(function (a) {
-          a.addEventListener('click', closeMenu);
+        links.querySelectorAll('a, [data-discord-join]').forEach(function (el) {
+          el.addEventListener('click', closeMenu);
         });
         window.addEventListener('resize', function () {
           if (window.innerWidth > 900) closeMenu();
@@ -6002,5 +6009,6 @@ void main() { mainImage(gl_FragColor, gl_FragCoord.xy); }
     lb.addEventListener('touchend',function(){ img.style.transition=''; vid.style.transition=''; lb.style.opacity=''; if(y0!==null&&dy>90){ close(); } else { img.style.transform=''; vid.style.transform=''; } y0=null; dy=0; });
   })();
   </script>
+  <DiscordJoin />
 </body>
 </html>
