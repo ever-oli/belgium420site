@@ -176,7 +176,8 @@ const year = new Date().getFullYear();
       </form>
       <form class="card" id="verifyForm" hidden style="margin-top:1.25rem">
         <h2>Confirm email</h2>
-        <p class="muted" style="margin-bottom:0.8rem">This link works once. Confirming adds past orders, points, and referral credit for this email.</p>
+        <p class="muted" style="margin-bottom:0.8rem">This link works once. Set your password here to confirm your email. Confirming adds past orders, points, and referral credit for this email, and signs out any other session.</p>
+        <label><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
         <button class="btn" type="submit">Confirm email</button>
       </form>
       <form class="card" id="resetForm" hidden style="margin-top:1.25rem">
@@ -372,7 +373,8 @@ const year = new Date().getFullYear();
 
     document.getElementById("verifyForm")?.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const result = await api("verify", { token: verifyToken });
+      const fd = new FormData(event.currentTarget as HTMLFormElement);
+      const result = await api("verify", { token: verifyToken, password: String(fd.get("password") || "") });
       if (!result.ok) {
         showMsg(result.data.error || "This verification link is invalid or expired.", true);
         return;

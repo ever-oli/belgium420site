@@ -572,18 +572,18 @@ $asReset = b420_auth_reset([
   'token' => $vm[1] ?? '', 'password' => 'anotherpass1',
 ], $opts);
 $late = b420_auth_verify([
-  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.72', 'token' => $vm[1] ?? '',
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.72', 'token' => $vm[1] ?? '', 'password' => 'ownerchosenpass'
 ], ['now' => 1735689600 + 90000, 'mailer' => $opts['mailer']]);
 $verified = b420_auth_verify([
   'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.71',
-  'token' => $vm[1] ?? '',
+  'token' => $vm[1] ?? '', 'password' => 'ownerchosenpass',
 ], $opts);
 preg_match('/b420_sid=([a-f0-9]{64})/', $verified['set_cookie'] ?? '', $vmSid);
 $claimedSession = b420_auth_session($vmSid[1] ?? '', $opts);
 $claimed = $claimedSession['body']['account'];
 $again = b420_auth_verify([
   'sid' => $vmSid[1] ?? '', 'csrf' => $verified['body']['csrf'] ?? '',
-  'ip' => '203.0.113.71', 'token' => $vm[1] ?? '',
+  'ip' => '203.0.113.71', 'token' => $vm[1] ?? '', 'password' => 'ownerchosenpass',
 ], $opts);
 $resets = file_get_contents(b420_auth_resets_path());
 $checkout = [
@@ -672,6 +672,73 @@ echo json_encode([
       const orders = JSON.parse(readFileSync(path.join(dir, 'orders.json'), 'utf8'));
       assert.equal(orders[0].id, 'B420-GUEST-OLD');
       assert.equal(orders[0].note, 'preserve me');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  test('confirming an email replaces the sign-up password and ends other sessions', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'b420-prehijack-'));
+    seed(dir);
+    const script = `
+require ${JSON.stringify(LIB)};
+$mails = [];
+$opts = ['now' => 1735689600, 'mailer' => function ($mail) use (&$mails) { $mails[] = $mail; }];
+$boot = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot['set_cookie'], $m);
+$up = b420_auth_signup([
+  'sid' => $m[1], 'csrf' => $boot['body']['csrf'], 'ip' => '203.0.113.90',
+  'email' => 'victim@example.com', 'password' => 'attacker-password', 'name' => 'Victim',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $up['set_cookie'] ?? '', $attacker);
+$verifyMail = null;
+foreach ($mails as $mail) {
+  if (($mail['subject'] ?? '') === 'Confirm your Belgium420 email') $verifyMail = $mail;
+}
+preg_match('/verify=([a-f0-9]{64})/', (string)($verifyMail['body'] ?? ''), $vm);
+$boot2 = b420_auth_session('', $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $boot2['set_cookie'], $m2);
+$noPassword = b420_auth_verify([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.91', 'token' => $vm[1] ?? '',
+], $opts);
+$shortPassword = b420_auth_verify([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.91', 'token' => $vm[1] ?? '', 'password' => 'short',
+], $opts);
+$stillUnverified = b420_auth_session($attacker[1], $opts)['body']['account']['email_verified'] ?? null;
+$verified = b420_auth_verify([
+  'sid' => $m2[1], 'csrf' => $boot2['body']['csrf'], 'ip' => '203.0.113.91', 'token' => $vm[1] ?? '', 'password' => 'victim-own-password',
+], $opts);
+preg_match('/b420_sid=([a-f0-9]{64})/', $verified['set_cookie'] ?? '', $owner);
+$ownerAccount = b420_auth_session($owner[1] ?? '', $opts)['body']['account'] ?? null;
+$attackerAfter = b420_auth_session($attacker[1], $opts)['body'];
+$login = function ($password, $ip) use ($opts) {
+  $b = b420_auth_session('', $opts);
+  preg_match('/b420_sid=([a-f0-9]{64})/', $b['set_cookie'], $mm);
+  return b420_auth_login([
+    'sid' => $mm[1], 'csrf' => $b['body']['csrf'], 'ip' => $ip,
+    'email' => 'victim@example.com', 'password' => $password,
+  ], $opts)['status'];
+};
+echo json_encode([
+  'no_password' => $noPassword['status'],
+  'short_password' => $shortPassword['status'],
+  'still_unverified' => $stillUnverified,
+  'verify_status' => $verified['status'],
+  'owner_verified' => $ownerAccount['email_verified'] ?? null,
+  'attacker_session_account' => $attackerAfter['account']['email'] ?? '',
+  'attacker_login' => $login('attacker-password', '203.0.113.92'),
+  'owner_login' => $login('victim-own-password', '203.0.113.93'),
+]);
+`;
+    try {
+      const out = JSON.parse(php(script, dir));
+      assert.equal(out.no_password, 400);
+      assert.equal(out.short_password, 400);
+      assert.equal(out.still_unverified, false);
+      assert.equal(out.verify_status, 200);
+      assert.equal(out.owner_verified, true);
+      assert.equal(out.attacker_session_account, '');
+      assert.equal(out.attacker_login, 401);
+      assert.equal(out.owner_login, 200);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

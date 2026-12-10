@@ -900,7 +900,7 @@ function b420_auth_reset_message(string $email, string $token): array {
 function b420_auth_verify_message(string $email, string $token): array {
     $url = 'https://belgium420.com/account/?verify=' . rawurlencode($token);
     $body = "Hi,\n\n"
-        . "Confirm this email for your Belgium420 account. The link works once and expires in 24 hours.\n\n"
+        . "Confirm this email for your Belgium420 account and set your password on that page. The link works once and expires in 24 hours.\n\n"
         . $url . "\n\n"
         . "Until you confirm, this account cannot see past orders, points, or referral credit for this email.\n\n"
         . "If you didn't create an account, you can ignore this email.\n\n"
@@ -1294,10 +1294,16 @@ function b420_auth_verify(array $input, array $opts = []): array {
     $now = (int) ($opts['now'] ?? time());
     $ip = b420_auth_clean_ip((string) ($input['ip'] ?? ''));
     $token = strtolower(trim((string) ($input['token'] ?? '')));
+    $password = (string) ($input['password'] ?? '');
     if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
         return b420_auth_result(400, ['ok' => false, 'error' => 'This verification link is invalid or expired.']);
     }
-    return b420_auth_with_lock(static function (array &$state) use ($input, $token, $ip, $now): array {
+    // The person confirming the email sets the password, so a password chosen
+    // earlier by someone who signed up with this email stops working.
+    if (strlen($password) < 10 || strlen($password) > 200) {
+        return b420_auth_result(400, ['ok' => false, 'error' => 'Choose a password of at least 10 characters to confirm your email.']);
+    }
+    return b420_auth_with_lock(static function (array &$state) use ($input, $token, $password, $ip, $now): array {
         $session = b420_auth_find_session($state, (string) ($input['sid'] ?? ''), $now);
         if (!b420_auth_csrf_ok($session, (string) ($input['csrf'] ?? ''))) {
             return b420_auth_result(403, ['ok' => false, 'error' => 'Refresh the page and try again.']);
@@ -1312,6 +1318,28 @@ function b420_auth_verify(array $input, array $opts = []): array {
             return b420_auth_result(400, ['ok' => false, 'error' => 'This verification link is invalid or expired.'], null, ['write' => ['rates']]);
         }
         $accountId = (string) ($found['account_id'] ?? '');
+        $account = $accountId !== '' ? b420_auth_find_account_by_id($state, $accountId) : null;
+        if ($account === null) {
+            return b420_auth_result(400, ['ok' => false, 'error' => 'This verification link is invalid or expired.']);
+        }
+        $wasVerified = b420_auth_is_verified($account);
+        if (!$wasVerified) {
+            try {
+                $newHash = password_hash($password, PASSWORD_DEFAULT);
+            } catch (Throwable $e) {
+                return b420_auth_result(500, ['ok' => false, 'error' => 'Could not save. Try again.']);
+            }
+            if (!is_string($newHash) || $newHash === '' || $newHash === $password) {
+                return b420_auth_result(500, ['ok' => false, 'error' => 'Could not save. Try again.']);
+            }
+            foreach ($state['accounts']['accounts'] as &$row) {
+                if (is_array($row) && (string) ($row['id'] ?? '') === $accountId) {
+                    $row['password_hash'] = $newHash;
+                    $row['updated_at'] = gmdate('c', $now);
+                }
+            }
+            unset($row);
+        }
         $before = b420_auth_account_ids($state);
         if (!b420_auth_mark_verified($state, $accountId, $now) || !b420_auth_accounts_preserved($state, $before)) {
             return b420_auth_result(500, ['ok' => false, 'error' => 'Could not save. Try again.']);
@@ -1320,12 +1348,12 @@ function b420_auth_verify(array $input, array $opts = []): array {
             if (!is_array($tok) || (string) ($tok['account_id'] ?? '') !== $accountId) {
                 continue;
             }
-            if (b420_auth_token_purpose($tok) === 'verify' && empty($tok['used_at'])) {
+            if (empty($tok['used_at']) && (!$wasVerified || b420_auth_token_purpose($tok) === 'verify')) {
                 $tok['used_at'] = gmdate('c', $now);
             }
         }
         unset($tok);
-        $newSession = b420_auth_rotate_session($state, $session, $accountId, $now);
+        $newSession = b420_auth_replace_account_sessions($state, $accountId, $now);
         return b420_auth_result(200, [
             'ok' => true,
             'csrf' => (string) $newSession['csrf'],
