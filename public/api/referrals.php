@@ -54,6 +54,10 @@ if ($method === 'POST' || $method === 'PATCH') {
     if (!b420_admin_ok()) {
         b420_respond(401, ['ok' => false, 'error' => 'Bad admin key.']);
     }
+    if (!b420_ledger_acquire()) {
+        b420_respond(500, ['ok' => false, 'error' => 'Could not save.']);
+    }
+    register_shutdown_function('b420_ledger_release');
     $raw = file_get_contents('php://input');
     $data = json_decode($raw ?: '', true);
     if (!is_array($data)) {

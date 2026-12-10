@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/b420-store.php';
+require_once __DIR__ . '/auth-lib.php';
 
 const OWNER_EMAIL  = 'belgium@belgium420.com';
 const FROM_EMAIL    = 'orders@belgium420.com';
@@ -25,6 +26,13 @@ const DISCOUNT_CODES = [
 // <project>/public/api/) the same path resolves to <project>/data which is
 // also non-served. If you change the file's location, update the depth here.
 function orders_dir(): string {
+    // CLI and the built-in server only. php-fpm keeps the folder above the docroot.
+    if (PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') {
+        $override = getenv('B420_DATA_DIR');
+        if (is_string($override) && $override !== '') {
+            return $override;
+        }
+    }
     return __DIR__ . '/../../../data';
 }
 function orders_file(): string {
@@ -66,6 +74,75 @@ function read_orders(): array {
     if ($raw === false || $raw === '') return [];
     $data = json_decode($raw, true);
     return is_array($data) ? $data : [];
+}
+
+/** @return array{fh:mixed,depth:int} */
+function &orders_lock_state(): array {
+    static $state = ['fh' => null, 'depth' => 0];
+    return $state;
+}
+
+function orders_lock_begin(): bool {
+    $state = &orders_lock_state();
+    if ($state['depth'] > 0) {
+        $state['depth']++;
+        return true;
+    }
+    $dir = orders_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return false;
+    }
+    $fh = fopen($dir . '/orders.lock', 'c');
+    if ($fh === false) {
+        return false;
+    }
+    if (!flock($fh, LOCK_EX)) {
+        fclose($fh);
+        return false;
+    }
+    $state['fh'] = $fh;
+    $state['depth'] = 1;
+    register_shutdown_function('orders_lock_end_all');
+    return true;
+}
+
+function orders_lock_end_all(): void {
+    $state = &orders_lock_state();
+    while ($state['depth'] > 0) {
+        orders_lock_end();
+    }
+}
+
+function orders_lock_end(): void {
+    $state = &orders_lock_state();
+    if ($state['depth'] <= 0) {
+        return;
+    }
+    $state['depth']--;
+    if ($state['depth'] > 0) {
+        return;
+    }
+    $fh = $state['fh'];
+    $state['fh'] = null;
+    if (is_resource($fh)) {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+}
+
+function orders_file_ok(): bool {
+    $f = orders_file();
+    if (!is_file($f)) {
+        return true;
+    }
+    $raw = file_get_contents($f);
+    if ($raw === false) {
+        return false;
+    }
+    if (trim($raw) === '') {
+        return true;
+    }
+    return is_array(json_decode($raw, true));
 }
 
 function write_orders(array $orders): bool {
@@ -349,12 +426,23 @@ function customer_confirm_email(array $order): bool {
     return send_mail($to, $subject, $body, $headers, 'customer confirm ' . ($order['id'] ?? ''));
 }
 
+if (PHP_SAPI === 'cli') {
+    $ordersEntry = $_SERVER['SCRIPT_FILENAME'] ?? '';
+    if (!is_string($ordersEntry) || $ordersEntry === '' || realpath($ordersEntry) !== realpath(__FILE__)) {
+        return;
+    }
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'POST') {
     $raw = file_get_contents('php://input');
     $data = json_decode($raw ?: '', true);
     if (!is_array($data)) bad_request('Invalid JSON body.');
+
+    $createAccount = !empty($data['create_account']);
+    $accountPassword = (isset($data['account_password']) && is_string($data['account_password'])) ? $data['account_password'] : '';
+    unset($data['account_password'], $data['password'], $data['password_hash']);
 
     $name     = sanitize_string($data['name'] ?? '', 120);
     $email    = sanitize_string($data['email'] ?? '', 200);
@@ -460,12 +548,64 @@ if ($method === 'POST') {
         'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
     ];
 
+    $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $sidCookie = $_COOKIE['b420_sid'] ?? '';
+    $link = b420_auth_prepare_checkout($order, [
+        'create_account' => $createAccount,
+        'password' => $accountPassword,
+        'csrf' => is_string($csrfHeader) ? $csrfHeader : '',
+        'sid' => is_string($sidCookie) ? strtolower(trim($sidCookie)) : '',
+        'name' => $name,
+        'ip' => is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '',
+    ]);
+    $accountPassword = '';
+    unset($order['password'], $order['account_password'], $order['password_hash'], $order['csrf']);
+    if (!empty($link['halt'])) {
+        $linkBody = $link['body'] ?? null;
+        respond(
+            (int) ($link['status'] ?? 400),
+            is_array($linkBody) ? $linkBody : ['ok' => false, 'error' => 'Could not save order. Try again or email us directly.']
+        );
+    }
+
     b420_on_order_created($order);
     $order['discount_amount'] = $discount_amount;
+    unset($order['password'], $order['account_password'], $order['password_hash'], $order['csrf']);
 
-    $orders = read_orders();
-    $orders[] = $order;
-    if (!write_orders($orders)) {
+    if (!orders_file_ok() || !orders_lock_begin()) {
+        respond(500, ['ok' => false, 'error' => 'Could not save order. Try again or email us directly.']);
+    }
+    $saved = false;
+    try {
+        $orders = read_orders();
+        $before = [];
+        foreach ($orders as $existing) {
+            if (is_array($existing) && isset($existing['id'])) {
+                $before[(string) $existing['id']] = $existing;
+            }
+        }
+        $orders[] = $order;
+        $keptAll = true;
+        foreach ($before as $existingId => $existing) {
+            $kept = false;
+            foreach ($orders as $row) {
+                if (is_array($row) && (string) ($row['id'] ?? '') === (string) $existingId && $row == $existing) {
+                    $kept = true;
+                    break;
+                }
+            }
+            if (!$kept) {
+                $keptAll = false;
+                break;
+            }
+        }
+        if ($keptAll) {
+            $saved = write_orders($orders);
+        }
+    } finally {
+        orders_lock_end();
+    }
+    if (!$saved) {
         respond(500, ['ok' => false, 'error' => 'Could not save order. Try again or email us directly.']);
     }
 
@@ -491,6 +631,9 @@ if ($method === 'POST') {
     $resp['loyalty_percent'] = $order['loyalty_percent'] ?? 0;
     $resp['referral_code'] = $order['referral_code'] ?? '';
     $resp['referral_credit_applied'] = $order['referral_credit_applied'] ?? 0;
+    if (!empty($link['set_cookie']) && is_string($link['set_cookie'])) {
+        header('Set-Cookie: ' . $link['set_cookie'], false);
+    }
     respond(200, $resp);
 }
 
@@ -521,6 +664,9 @@ if ($method === 'PATCH') {
     $raw = file_get_contents('php://input');
     $data = json_decode($raw ?: '', true);
     if (!is_array($data)) bad_request('Invalid JSON body.');
+    if (!orders_file_ok() || !orders_lock_begin()) {
+        respond(500, ['ok' => false, 'error' => 'Could not save.']);
+    }
 
     $orders = read_orders();
     $found = false;
@@ -559,8 +705,13 @@ if ($method === 'PATCH') {
     }
     unset($o);
 
-    if (!$found) respond(404, ['ok' => false, 'error' => 'Order not found.']);
-    if (!write_orders($orders)) respond(500, ['ok' => false, 'error' => 'Could not save.']);
+    if (!$found) {
+        orders_lock_end();
+        respond(404, ['ok' => false, 'error' => 'Order not found.']);
+    }
+    $saved = write_orders($orders);
+    orders_lock_end();
+    if (!$saved) respond(500, ['ok' => false, 'error' => 'Could not save.']);
 
     if (($updated['status'] ?? '') === 'shipped' && !empty($updated['tracking'])) {
         try {
@@ -593,11 +744,19 @@ if ($method === 'DELETE') {
     $id = (string)($_GET['id'] ?? '');
     if ($id === '') bad_request('Missing order id.');
 
+    if (!orders_file_ok() || !orders_lock_begin()) {
+        respond(500, ['ok' => false, 'error' => 'Could not save.']);
+    }
     $orders = read_orders();
     $before = count($orders);
     $orders = array_values(array_filter($orders, fn($o) => ($o['id'] ?? '') !== $id));
-    if (count($orders) === $before) respond(404, ['ok' => false, 'error' => 'Order not found.']);
-    if (!write_orders($orders)) respond(500, ['ok' => false, 'error' => 'Could not save.']);
+    if (count($orders) === $before) {
+        orders_lock_end();
+        respond(404, ['ok' => false, 'error' => 'Order not found.']);
+    }
+    $saved = write_orders($orders);
+    orders_lock_end();
+    if (!$saved) respond(500, ['ok' => false, 'error' => 'Could not save.']);
     respond(200, ['ok' => true, 'deleted' => $id]);
 }
 
