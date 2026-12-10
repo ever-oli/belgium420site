@@ -22,3 +22,10 @@ test('the hero sentence in the page summary matches that claim', () => {
   assert.doesNotMatch(index.slice(0, heroStart), /COA on every batch/);
   assert.doesNotMatch(index.slice(0, heroStart), /Third-party tested/);
 });
+
+test('the homepage makes no lab-tested or COA claims while results are pending', () => {
+  for (const claim of [/Lab-Backed/i, /Lab tested/i, /\bCOA\b/, /third-party/i, /Certificate of Analysis/i, /✓ PASS/, /<table class="coa-table"/]) {
+    assert.doesNotMatch(index, claim);
+  }
+  assert.doesNotMatch(index, /thc: 'Δ9-THC/);
+});
