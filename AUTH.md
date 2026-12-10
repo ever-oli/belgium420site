@@ -1,5 +1,7 @@
 # Belgium420 auth (SuperTokens)
 
+Customer accounts (email, password, My Account, and password reset) are separate from this gate. They use PHP sessions in `public/api/auth.php`, stored as new files in the data folder next to orders. The SuperTokens overlay below stays off unless `AUTH_ENABLED=true`.
+
 ## Status
 **Currently disabled.** The site is fully public while we finish the rest of the work
 and wait on client signoff for login requirements.

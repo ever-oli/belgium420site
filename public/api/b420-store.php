@@ -16,7 +16,108 @@ const B420_LOYALTY_PERCENT_CAP = 25;
 const B420_LOYALTY_POUNDS_PERCENT_CAP = 10;
 
 function b420_data_dir(): string {
+    // CLI and the built-in server only. php-fpm keeps the folder above the docroot.
+    if (PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') {
+        $override = getenv('B420_DATA_DIR');
+        if (is_string($override) && $override !== '') {
+            return $override;
+        }
+    }
     return __DIR__ . '/../../../data';
+}
+
+/** @return array{ledger_fh:mixed,ledger_depth:int,auth_fh:mixed,auth_depth:int} */
+function &b420_lock_bag(): array {
+    static $bag = [
+        'ledger_fh' => null,
+        'ledger_depth' => 0,
+        'auth_fh' => null,
+        'auth_depth' => 0,
+    ];
+    return $bag;
+}
+
+function b420_ledger_acquire(): bool {
+    $bag = &b420_lock_bag();
+    if ($bag['ledger_depth'] > 0) {
+        $bag['ledger_depth']++;
+        return true;
+    }
+    $dir = b420_data_dir();
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return false;
+    }
+    $fh = fopen($dir . '/referrals.lock', 'c');
+    if ($fh === false) {
+        return false;
+    }
+    if (!flock($fh, LOCK_EX)) {
+        fclose($fh);
+        return false;
+    }
+    $bag['ledger_fh'] = $fh;
+    $bag['ledger_depth'] = 1;
+    register_shutdown_function('b420_ledger_release_all');
+    return true;
+}
+
+function b420_ledger_release_all(): void {
+    $bag = &b420_lock_bag();
+    while ($bag['ledger_depth'] > 0) {
+        b420_ledger_release();
+    }
+}
+
+function b420_ledger_release(): void {
+    $bag = &b420_lock_bag();
+    if ($bag['ledger_depth'] <= 0) {
+        return;
+    }
+    $bag['ledger_depth']--;
+    if ($bag['ledger_depth'] > 0) {
+        return;
+    }
+    $fh = $bag['ledger_fh'];
+    $bag['ledger_fh'] = null;
+    if (is_resource($fh)) {
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+}
+
+function b420_ledger_file_ok(): bool {
+    $f = b420_referrals_file();
+    if (!is_file($f)) {
+        return true;
+    }
+    $raw = file_get_contents($f);
+    if ($raw === false) {
+        return false;
+    }
+    if (trim($raw) === '') {
+        return true;
+    }
+    return is_array(json_decode($raw, true));
+}
+
+/**
+ * @param array<int,string> $codeKeys
+ */
+function b420_ledger_preserved(array $ledger, array $codeKeys, int $loyaltyCount, int $eventCount): bool {
+    foreach ($codeKeys as $c) {
+        if (!isset($ledger['codes'][$c]) || !is_array($ledger['codes'][$c])) {
+            return false;
+        }
+    }
+    $loyalty = $ledger['loyalty'] ?? [];
+    $events = $ledger['events'] ?? [];
+    if (!is_array($loyalty) || count($loyalty) < $loyaltyCount) {
+        return false;
+    }
+    if (!is_array($events) || count($events) < $eventCount) {
+        return false;
+    }
+    return true;
 }
 
 function b420_referrals_file(): string {
@@ -296,15 +397,39 @@ function b420_is_self_referral(string $code, string $ownCode, string $buyerEmail
 }
 
 function b420_on_order_created(array &$order): void {
+    if (!b420_ledger_acquire()) {
+        error_log('Belgium420 ledger lock failed for order create');
+        return;
+    }
+    try {
+        b420_on_order_created_unlocked($order);
+    } finally {
+        b420_ledger_release();
+    }
+}
+
+function b420_on_order_created_unlocked(array &$order): void {
+    if (!b420_ledger_file_ok()) {
+        error_log('Belgium420 skipped order ledger update because referrals.json is unreadable');
+        return;
+    }
     $ledger = b420_read_ledger();
+    $preserveCodes = array_keys($ledger['codes']);
+    $preserveLoyalty = count($ledger['loyalty']);
+    $preserveEvents = count($ledger['events']);
 
     $loyaltyId = trim((string)($order['loyalty_id'] ?? ''));
-    $email = b420_normalize_email((string)($order['email'] ?? ''));
+    $buyerEmail = b420_normalize_email((string)($order['email'] ?? ''));
+    $loyaltyEmail = b420_normalize_email((string)($order['loyalty_email'] ?? ''));
+    if ($loyaltyEmail === '') {
+        $loyaltyEmail = $buyerEmail;
+    }
+    $email = $buyerEmail;
     $ownCode = b420_normalize_code((string)($order['own_referral_code'] ?? ''));
     $refCode = b420_normalize_code((string)($order['referral_code'] ?? $order['referralCode'] ?? ''));
     $creditCode = b420_normalize_code((string)($order['referral_credit_code'] ?? ''));
 
-    $idx = b420_find_loyalty($ledger, $loyaltyId, $email);
+    $idx = b420_find_loyalty($ledger, $loyaltyId, $loyaltyEmail);
     $priorSpend = 0.0;
     if ($idx !== null) {
         $priorSpend = b420_round_money((float)($ledger['loyalty'][$idx]['lifetime_spend'] ?? 0));
@@ -432,9 +557,14 @@ function b420_on_order_created(array &$order): void {
     $order['final_total'] = $final;
     $order['admin_note'] = trim($opsNote);
 
+    if (!b420_ledger_preserved($ledger, $preserveCodes, $preserveLoyalty, $preserveEvents)) {
+        error_log('Belgium420 skipped ledger write that would drop referral records');
+        return;
+    }
+
     b420_upsert_loyalty($ledger, [
         'loyalty_id' => $loyaltyId,
-        'email' => $email,
+        'email' => $loyaltyEmail,
         'own_code' => $ownCode,
         'last_order_id' => (string)($order['id'] ?? ''),
         'last_order_at' => (string)($order['created_at'] ?? gmdate('c')),
@@ -487,7 +617,26 @@ function b420_clear_pending_for_order(array &$ledger, string $code, string $orde
 }
 
 function b420_on_order_paid(array &$order): void {
+    if (!b420_ledger_acquire()) {
+        error_log('Belgium420 ledger lock failed for order paid');
+        return;
+    }
+    try {
+        b420_on_order_paid_unlocked($order);
+    } finally {
+        b420_ledger_release();
+    }
+}
+
+function b420_on_order_paid_unlocked(array &$order): void {
+    if (!b420_ledger_file_ok()) {
+        error_log('Belgium420 skipped paid ledger update because referrals.json is unreadable');
+        return;
+    }
     $ledger = b420_read_ledger();
+    $preserveCodes = array_keys($ledger['codes']);
+    $preserveLoyalty = count($ledger['loyalty']);
+    $preserveEvents = count($ledger['events']);
     $code = b420_normalize_code((string)($order['referral_code'] ?? ''));
     $id = (string)($order['id'] ?? '');
     if ($code !== '' && empty($order['self_referral_blocked'])) {
@@ -499,27 +648,54 @@ function b420_on_order_paid(array &$order): void {
     }
     b420_upsert_loyalty($ledger, [
         'loyalty_id' => (string)($order['loyalty_id'] ?? ''),
-        'email' => (string)($order['email'] ?? ''),
+        'email' => (string)(($order['loyalty_email'] ?? '') !== '' ? $order['loyalty_email'] : ($order['email'] ?? '')),
         'own_code' => (string)($order['own_referral_code'] ?? ''),
         'last_order_id' => $id,
         'last_order_at' => gmdate('c'),
         'bump_paid' => true,
         'history_status' => 'paid',
     ]);
+    if (!b420_ledger_preserved($ledger, $preserveCodes, $preserveLoyalty, $preserveEvents)) {
+        error_log('Belgium420 skipped paid ledger write that would drop referral records');
+        return;
+    }
     b420_write_ledger($ledger);
 }
 
 function b420_on_order_unpaid(array &$order): void {
+    if (!b420_ledger_acquire()) {
+        error_log('Belgium420 ledger lock failed for order unpaid');
+        return;
+    }
+    try {
+        b420_on_order_unpaid_unlocked($order);
+    } finally {
+        b420_ledger_release();
+    }
+}
+
+function b420_on_order_unpaid_unlocked(array &$order): void {
     // Revert paid loyalty bump. Do not automatically pull available credit back
     // (ops can Adjust). Prevents double-bump if toggled.
+    if (!b420_ledger_file_ok()) {
+        error_log('Belgium420 skipped unpaid ledger update because referrals.json is unreadable');
+        return;
+    }
     $ledger = b420_read_ledger();
+    $preserveCodes = array_keys($ledger['codes']);
+    $preserveLoyalty = count($ledger['loyalty']);
+    $preserveEvents = count($ledger['events']);
     b420_upsert_loyalty($ledger, [
         'loyalty_id' => (string)($order['loyalty_id'] ?? ''),
-        'email' => (string)($order['email'] ?? ''),
+        'email' => (string)(($order['loyalty_email'] ?? '') !== '' ? $order['loyalty_email'] : ($order['email'] ?? '')),
         'unbump_paid' => true,
     ]);
     if (!empty($order['referrer_credit_status']) && $order['referrer_credit_status'] === 'available') {
         $order['referrer_credit_status'] = 'pending';
+    }
+    if (!b420_ledger_preserved($ledger, $preserveCodes, $preserveLoyalty, $preserveEvents)) {
+        error_log('Belgium420 skipped unpaid ledger write that would drop referral records');
+        return;
     }
     b420_write_ledger($ledger);
 }

@@ -1,0 +1,416 @@
+---
+import DiscordJoin from '../components/DiscordJoin.astro';
+import { SUPPORT_EMAIL, supportMailto } from '../lib/support.js';
+import '../styles/brand.css';
+import '../styles/fonts.css';
+
+const year = new Date().getFullYear();
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#050505" />
+  <title>My Account — Belgium420</title>
+  <meta name="description" content="Sign in to Belgium420 to keep your points, referral code, and orders." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 90% 55% at 8% -8%, rgba(56,189,248,.18), transparent 55%),
+        radial-gradient(ellipse 70% 45% at 95% 5%, rgba(61,231,255,.1), transparent 50%),
+        var(--belgian-black);
+      color: var(--chalk);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); }
+    .flag-stripe { height: 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+    .flag-stripe i:nth-child(1) { background: #050505; }
+    .flag-stripe i:nth-child(2) { background: #F5C400; }
+    .flag-stripe i:nth-child(3) { background: #E31C23; }
+    .account-nav {
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+      padding: 1.25rem 1.25rem; border-bottom: 1px solid var(--chalk-a8);
+    }
+    .account-nav a, .text-btn {
+      color: var(--chalk); background: none; border: 0; cursor: pointer;
+      font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, monospace;
+      font-size: 0.85rem; letter-spacing: 0.05em; text-decoration: none;
+    }
+    .account-nav a:hover, .text-btn:hover { color: var(--accent); }
+    .nav-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    main { width: min(980px, calc(100% - 2rem)); margin: 0 auto; padding: 2.5rem 0 4rem; }
+    h1 {
+      font-family: 'Anton', 'Anton Fallback', sans-serif;
+      font-size: clamp(2.2rem, 6vw, 3.4rem);
+      text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 0.4rem;
+    }
+    h1 span { color: var(--accent); }
+    .lead { color: var(--concrete); max-width: 40rem; margin-bottom: 1.5rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .card {
+      border: 1px solid var(--chalk-a12); background: var(--asphalt); padding: 1.25rem 1.35rem;
+    }
+    .card h2 {
+      font-family: 'Anton', 'Anton Fallback', sans-serif;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+      font-size: 1.15rem; margin-bottom: 0.85rem;
+    }
+    label { display: block; margin-bottom: 0.9rem; }
+    label span, .meta {
+      display: block; margin-bottom: 0.35rem;
+      font-family: 'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, monospace;
+      font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--concrete);
+    }
+    input {
+      width: 100%; padding: 0.7rem 0.85rem; background: var(--belgian-black); color: var(--chalk);
+      border: 1px solid var(--chalk-a18); font: 1rem 'Space Grotesk', 'Space Grotesk Fallback', sans-serif;
+      font-size: max(16px, 1rem);
+    }
+    input:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      width: 100%; padding: 0.9rem 1rem; border: 0; cursor: pointer; border-radius: 999px;
+      background: var(--accent); color: var(--ink); font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; box-shadow: 0 0 28px #38bdf866;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .alt { margin-top: 0.8rem; }
+    .msg { margin: 0 0 1rem; padding: 0.8rem 1rem; border: 1px solid var(--chalk-a18); background: #38bdf814; }
+    .msg[hidden] { display: none; }
+    .msg.is-error { border-color: var(--belgian-red); background: var(--red-a15); }
+    .points {
+      font-family: 'Anton', 'Anton Fallback', sans-serif;
+      font-size: clamp(3rem, 10vw, 4.5rem); line-height: 0.9; color: var(--accent);
+    }
+    .points-note { margin-top: 0.35rem; color: var(--accent); font-size: 1.15rem; font-weight: 600; }
+    .code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.35rem; letter-spacing: 0.08em; color: var(--chalk);
+    }
+    .share-row { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+    .share-row input { flex: 1; }
+    .share-row .btn { width: auto; padding-inline: 1rem; }
+    .orders { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; }
+    .order { border-top: 1px solid var(--chalk-a12); padding-top: 0.75rem; }
+    .order strong { color: var(--chalk); }
+    .muted { color: var(--concrete); }
+    .dash { display: flex; flex-direction: column; gap: 1.25rem; }
+    .dash-top { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    [hidden] { display: none !important; }
+    footer { border-top: 1px solid var(--chalk-a12); padding: 1.25rem; color: var(--concrete); }
+    .age-gate {
+      position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+      background: rgba(5,5,5,.92);
+    }
+    .age-gate.hidden { display: none; }
+    .age-gate-inner { text-align: center; max-width: 28rem; }
+    .age-gate h2 { font-family: 'Anton', sans-serif; text-transform: uppercase; font-size: 2rem; margin-bottom: 0.6rem; }
+    .age-actions { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; }
+    .age-actions button { padding: 0.8rem 1.2rem; border-radius: 999px; border: 0; cursor: pointer; font-weight: 700; }
+    .age-yes { background: var(--accent); color: var(--ink); }
+    .age-no { background: transparent; color: var(--chalk); border: 1px solid var(--chalk-a25) !important; }
+    @media (max-width: 760px) {
+      .grid, .dash-top, .share-row { grid-template-columns: 1fr; display: grid; }
+      .share-row { display: flex; flex-direction: column; }
+      .share-row .btn, .btn { width: 100%; }
+      main { width: min(100% - 1.5rem, 980px); padding-top: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="flag-stripe" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="age-gate" id="ageGate">
+    <div class="age-gate-inner">
+      <h2>Are you 21 or older?</h2>
+      <p>You must be 21 years or older to enter this site.</p>
+      <div class="age-actions">
+        <button type="button" class="age-yes" id="ageYes">I am 21+</button>
+        <button type="button" class="age-no" id="ageNo">I am under 21</button>
+      </div>
+    </div>
+  </div>
+  <header class="account-nav">
+    <a href="/">&larr; Shop</a>
+    <div class="nav-actions">
+      <a href="/checkout/">Checkout</a>
+      <button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button>
+    </div>
+  </header>
+  <main>
+    <h1 id="accountTitle">My <span>Account</span></h1>
+    <p class="lead" id="accountLead">Create an account to keep your points, referral link, and order history. Guest checkout still works.</p>
+    <p class="msg" id="accountMsg" hidden></p>
+
+    <div id="authPanels">
+      <div class="grid">
+        <form class="card" id="signupForm">
+          <h2>Sign up</h2>
+          <label><span>Name</span><input name="name" autocomplete="name" maxlength="80" /></label>
+          <label><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
+          <label><span>Password</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
+          <button class="btn" type="submit">Create account</button>
+        </form>
+        <form class="card" id="loginForm">
+          <h2>Log in</h2>
+          <label><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
+          <label><span>Password</span><input name="password" type="password" autocomplete="current-password" required /></label>
+          <button class="btn" type="submit">Log in</button>
+          <p class="alt"><button type="button" class="text-btn" id="showForgot">Forgot password?</button></p>
+        </form>
+      </div>
+      <form class="card" id="forgotForm" hidden style="margin-top:1.25rem">
+        <h2>Reset password</h2>
+        <p class="muted" style="margin-bottom:0.8rem">We'll email a one-time link if an account exists for that address. The link expires in 60 minutes.</p>
+        <label><span>Email</span><input name="email" type="email" autocomplete="username" required /></label>
+        <button class="btn" type="submit">Send reset link</button>
+      </form>
+      <form class="card" id="resetForm" hidden style="margin-top:1.25rem">
+        <h2>Choose a new password</h2>
+        <label><span>New password</span><input name="password" type="password" autocomplete="new-password" minlength="10" required /></label>
+        <button class="btn" type="submit">Update password</button>
+      </form>
+    </div>
+
+    <div id="dashboard" class="dash" hidden>
+      <div class="dash-top">
+        <section class="card" aria-labelledby="pointsHeading">
+          <h2 id="pointsHeading">Points balance</h2>
+          <p class="points" id="pointsValue">0</p>
+          <p class="points-note" id="pointsNote">0% off your next order</p>
+          <p class="muted" id="pointsDetail" style="margin-top:0.8rem"></p>
+        </section>
+        <section class="card" aria-labelledby="refHeading">
+          <h2 id="refHeading">Your referral code</h2>
+          <p class="code" id="refCode">—</p>
+          <div class="share-row">
+            <input id="refUrl" readonly value="" aria-label="Referral link" />
+            <button type="button" class="btn" id="copyLink">Copy</button>
+          </div>
+          <p class="muted" id="refCredit" style="margin-top:0.8rem"></p>
+        </section>
+      </div>
+      <section class="card" aria-labelledby="ordersHeading">
+        <h2 id="ordersHeading">Order history</h2>
+        <div class="orders" id="orderList"></div>
+      </section>
+      <p><button type="button" class="text-btn" id="logoutBtn">Log out</button></p>
+    </div>
+  </main>
+  <footer>
+    <p>Need help? Email <a href={supportMailto()}>{SUPPORT_EMAIL}</a></p>
+    <p style="margin-top:0.5rem"><button type="button" class="discord-join-trigger" data-discord-join>Join our Discord</button></p>
+    <p style="margin-top:0.75rem">&copy; {year} Belgium420. Lab results pending.</p>
+  </footer>
+  <DiscordJoin />
+  <script define:vars={{ supportEmail: SUPPORT_EMAIL }}>
+    const msg = document.getElementById("accountMsg");
+    const authPanels = document.getElementById("authPanels");
+    const dashboard = document.getElementById("dashboard");
+    const forgotForm = document.getElementById("forgotForm");
+    const resetForm = document.getElementById("resetForm");
+    let csrf = "";
+    const resetToken = new URLSearchParams(location.search).get("reset") || "";
+
+    function showMsg(text, isError) {
+      if (!msg) return;
+      msg.hidden = !text;
+      msg.textContent = text || "";
+      msg.classList.toggle("is-error", !!isError);
+    }
+
+    async function api(action, body) {
+      const r = await fetch("/api/auth.php", {
+        method: action ? "POST" : "GET",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+        },
+        body: action ? JSON.stringify({ action, ...body }) : undefined,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (data && data.csrf) csrf = String(data.csrf);
+      return { ok: r.ok, status: r.status, data };
+    }
+
+    function money(n) {
+      const v = Number(n);
+      return "$" + (Number.isFinite(v) ? v.toFixed(2) : "0.00");
+    }
+
+    function renderAccount(account) {
+      const signedIn = !!(account && account.email);
+      if (authPanels) authPanels.hidden = signedIn;
+      if (dashboard) dashboard.hidden = !signedIn;
+      const lead = document.getElementById("accountLead");
+      if (!signedIn || !account) {
+        if (lead) lead.textContent = "Create an account to keep your points, referral link, and order history. Guest checkout still works.";
+        return;
+      }
+      const points = Number(account.points) || 0;
+      const pointsEl = document.getElementById("pointsValue");
+      const pointsNote = document.getElementById("pointsNote");
+      if (pointsEl) pointsEl.textContent = String(points);
+      if (pointsNote) pointsNote.textContent = `${points}% off your next order`;
+      if (lead) lead.textContent = `Signed in as ${account.email}.`;
+      const detail = document.getElementById("pointsDetail");
+      if (detail) {
+        const next = account.next_milestone && account.next_milestone.label ? account.next_milestone.label : "";
+        detail.textContent = `${money(account.lifetime_spend)} lifetime merchandise. 1 point per $100, cap ${account.points_cap}%. Pound lines max out at ${account.pounds_cap}% off. Shipping is ${money(account.shipping_fee)}, free over ${money(account.free_shipping_over)}. ${next}`;
+      }
+      const codeEl = document.getElementById("refCode");
+      if (codeEl) codeEl.textContent = account.referral_code || "—";
+      const urlEl = document.getElementById("refUrl");
+      if (urlEl) urlEl.value = account.referral_url || "";
+      const credit = document.getElementById("refCredit");
+      if (credit) {
+        credit.textContent = `${money(account.referral_available)} available · ${money(account.referral_pending)} pending. Friends earn you $25 after their order is marked paid.`;
+      }
+      const list = document.getElementById("orderList");
+      if (!list) return;
+      const orders = Array.isArray(account.orders) ? account.orders : [];
+      if (orders.length === 0) {
+        list.textContent = "No orders yet. Guest orders that used this email show up here too.";
+        return;
+      }
+      list.replaceChildren();
+      for (const order of orders) {
+        const article = document.createElement("article");
+        article.className = "order";
+        const title = document.createElement("strong");
+        title.textContent = order.id || "Order";
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        meta.textContent = `${order.status || ""} · ${order.created_at || ""}`;
+        const items = document.createElement("div");
+        items.textContent = (order.items || []).map((item) => `${item.qty > 1 ? item.qty + "× " : ""}${item.name}`).join(", ") || "Items on file";
+        const total = document.createElement("div");
+        total.textContent = `${money(order.final_total)} · merchandise ${money(order.total)}, shipping ${Number(order.shipping) === 0 ? "FREE" : money(order.shipping)}`;
+        article.append(title, meta, items, total);
+        list.append(article);
+      }
+    }
+
+    async function refresh() {
+      const { data } = await api("", null);
+      if (data && data.csrf) csrf = String(data.csrf);
+      renderAccount(data && data.account);
+      return data;
+    }
+
+    document.getElementById("showForgot")?.addEventListener("click", () => {
+      if (forgotForm) forgotForm.hidden = false;
+    });
+
+    document.getElementById("signupForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.currentTarget);
+      const result = await api("signup", {
+        name: String(fd.get("name") || ""),
+        email: String(fd.get("email") || ""),
+        password: String(fd.get("password") || ""),
+      });
+      if (!result.ok) {
+        showMsg(result.data.error || "Could not create your account.", true);
+        return;
+      }
+      const session = await refresh();
+      if (session && session.account) {
+        showMsg("You're signed in. Points from new orders land on this account.", false);
+      } else {
+        showMsg(result.data.message || "If you already have an account, log in or reset your password.", false);
+      }
+    });
+
+    document.getElementById("loginForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.currentTarget);
+      const result = await api("login", {
+        email: String(fd.get("email") || ""),
+        password: String(fd.get("password") || ""),
+      });
+      if (!result.ok) {
+        showMsg(result.data.error || "Invalid email or password.", true);
+        return;
+      }
+      await refresh();
+      showMsg("", false);
+    });
+
+    document.getElementById("forgotForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.currentTarget);
+      const result = await api("forgot", { email: String(fd.get("email") || "") });
+      if (!result.ok) {
+        showMsg(result.data.error || "Could not send reset instructions.", true);
+        return;
+      }
+      showMsg(result.data.message || "If an account exists for that email, we sent reset instructions.", false);
+    });
+
+    document.getElementById("resetForm")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fd = new FormData(event.currentTarget);
+      const result = await api("reset", {
+        token: resetToken,
+        password: String(fd.get("password") || ""),
+      });
+      if (!result.ok) {
+        showMsg(result.data.error || "This reset link is invalid or expired.", true);
+        return;
+      }
+      history.replaceState({}, "", "/account/");
+      await refresh();
+      showMsg("Password updated. You're signed in.", false);
+    });
+
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      await api("logout", {});
+      csrf = "";
+      await refresh();
+      showMsg("You've been logged out.", false);
+    });
+
+    document.getElementById("copyLink")?.addEventListener("click", async () => {
+      const input = document.getElementById("refUrl");
+      const value = input && "value" in input ? String(input.value || "") : "";
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(value);
+        showMsg("Referral link copied.", false);
+      } catch {
+        if (input && "select" in input) input.select();
+        showMsg("Select the link to copy it.", false);
+      }
+    });
+
+    const ageGate = document.getElementById("ageGate");
+    document.getElementById("ageYes")?.addEventListener("click", () => {
+      ageGate?.classList.add("hidden");
+      try { sessionStorage.setItem("ageVerified", "true"); } catch { /* ignore */ }
+    });
+    document.getElementById("ageNo")?.addEventListener("click", () => {
+      location.href = "https://www.google.com";
+    });
+    if (ageGate && sessionStorage.getItem("ageVerified") === "true") ageGate.classList.add("hidden");
+
+    if (resetToken && resetForm) {
+      resetForm.hidden = false;
+      if (forgotForm) forgotForm.hidden = true;
+    }
+
+    refresh().catch(() => {
+      showMsg(`Account service is unavailable. Email ${supportEmail}.`, true);
+    });
+  </script>
+</body>
+</html>
